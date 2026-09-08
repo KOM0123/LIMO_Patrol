@@ -1,0 +1,5 @@
+# Development defaults only; not validated stopping or safety thresholds.
+unity_limo_status_adapter:
+  ros__parameters:
+    stale_timeout_sec: 1.5
+    publish_rate_hz: 10.0

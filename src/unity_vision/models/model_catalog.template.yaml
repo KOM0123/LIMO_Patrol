@@ -1,0 +1,34 @@
+{
+  "schema_version": 1,
+  "kind": "model_catalog_template",
+  "runtime_enabled": false,
+  "models": [
+    {
+      "role": "detector",
+      "model_id": null,
+      "version": null,
+      "path": null,
+      "sha256": null,
+      "format": null,
+      "class_map_path": null,
+      "input_shape": null,
+      "color_order": null,
+      "preprocessing_version": null,
+      "device_compatibility": null
+    },
+    {
+      "role": "liquid_segmenter",
+      "model_id": null,
+      "version": null,
+      "path": null,
+      "sha256": null,
+      "format": null,
+      "class_map_path": null,
+      "input_shape": null,
+      "color_order": null,
+      "preprocessing_version": null,
+      "device_compatibility": null
+    }
+  ],
+  "class_to_scenario_mapping": null
+}

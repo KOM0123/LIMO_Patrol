@@ -1,0 +1,12 @@
+string command_id
+string actor
+# Operator acknowledgement is not authentication or self-check success.
+bool acknowledgement false
+builtin_interfaces/Time stamp
+---
+bool accepted false
+string command_id
+string result_code
+string message
+string current_state
+builtin_interfaces/Time stamp

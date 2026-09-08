@@ -1,0 +1,648 @@
+{
+  "schema_version": 1,
+  "kind": "ui_contract_not_runtime_config",
+  "runtime_enabled": false,
+  "screens": {
+    "robot": {
+      "host": "limo",
+      "role": "local_status_and_requests",
+      "admin_network_required": false
+    },
+    "admin": {
+      "host": "admin_pc",
+      "role": "monitoring_and_requests",
+      "owns_robot_control": false
+    }
+  },
+  "bridge_host": "limo",
+  "history_loading": {
+    "loader_module": "unity_ui.history_loader.HistoryLoader",
+    "loader_implementation": "file_io_tested_no_widgets",
+    "contract": "unity_event/config/file_log_contract.yaml",
+    "on_start": "replay_saved_logs_then_follow_new_complete_records",
+    "robot_source": "limo_runtime_root",
+    "admin_source": "local_cache_then_limo_sync",
+    "replay_control_commands": false,
+    "implementation": "planned"
+  },
+  "actions": [
+    {
+      "id": "start",
+      "label": "출발",
+      "screens": [
+        "robot",
+        "admin"
+      ],
+      "kind": "service_request",
+      "endpoint": "/unity/mission/command",
+      "type": "unity_interfaces/srv/MissionCommand",
+      "fixed": {
+        "command": "START"
+      },
+      "user_fields": [
+        "trajectory_id"
+      ],
+      "bridge_fields": [
+        "command_id",
+        "actor",
+        "stamp"
+      ],
+      "confirmation": true,
+      "completion": "no_command_correlated_terminal_result_yet"
+    },
+    {
+      "id": "pause",
+      "label": "일시정지",
+      "screens": [
+        "robot",
+        "admin"
+      ],
+      "kind": "service_request",
+      "endpoint": "/unity/mission/command",
+      "type": "unity_interfaces/srv/MissionCommand",
+      "fixed": {
+        "command": "PAUSE"
+      },
+      "user_fields": [],
+      "bridge_fields": [
+        "command_id",
+        "actor",
+        "stamp"
+      ],
+      "confirmation": false,
+      "completion": "no_command_correlated_terminal_result_yet"
+    },
+    {
+      "id": "resume",
+      "label": "재개",
+      "screens": [
+        "robot",
+        "admin"
+      ],
+      "kind": "service_request",
+      "endpoint": "/unity/mission/command",
+      "type": "unity_interfaces/srv/MissionCommand",
+      "fixed": {
+        "command": "RESUME"
+      },
+      "user_fields": [],
+      "bridge_fields": [
+        "command_id",
+        "actor",
+        "stamp"
+      ],
+      "confirmation": false,
+      "completion": "no_command_correlated_terminal_result_yet"
+    },
+    {
+      "id": "return",
+      "label": "대기 지점 복귀",
+      "screens": [
+        "robot",
+        "admin"
+      ],
+      "kind": "service_request",
+      "endpoint": "/unity/mission/command",
+      "type": "unity_interfaces/srv/MissionCommand",
+      "fixed": {
+        "command": "RETURN"
+      },
+      "user_fields": [],
+      "bridge_fields": [
+        "command_id",
+        "actor",
+        "stamp"
+      ],
+      "confirmation": false,
+      "completion": "no_command_correlated_terminal_result_yet"
+    },
+    {
+      "id": "cancel",
+      "label": "임무 취소",
+      "screens": [
+        "admin"
+      ],
+      "kind": "service_request",
+      "endpoint": "/unity/mission/command",
+      "type": "unity_interfaces/srv/MissionCommand",
+      "fixed": {
+        "command": "CANCEL"
+      },
+      "user_fields": [],
+      "bridge_fields": [
+        "command_id",
+        "actor",
+        "stamp"
+      ],
+      "confirmation": false,
+      "completion": "no_command_correlated_terminal_result_yet"
+    },
+    {
+      "id": "estop",
+      "label": "긴급정지",
+      "screens": [
+        "robot",
+        "admin"
+      ],
+      "kind": "service_request",
+      "endpoint": "/unity/safety/estop",
+      "type": "unity_interfaces/srv/SetEstop",
+      "fixed": {
+        "activate": true
+      },
+      "user_fields": [],
+      "bridge_fields": [
+        "command_id",
+        "actor",
+        "stamp"
+      ],
+      "confirmation": false,
+      "completion": "observe_latched_safety_state_not_physical_stop_proof"
+    },
+    {
+      "id": "release",
+      "label": "안전정지 해제 요청",
+      "screens": [
+        "admin"
+      ],
+      "kind": "service_request",
+      "endpoint": "/unity/safety/release",
+      "type": "unity_interfaces/srv/ReleaseSafety",
+      "fixed": {},
+      "user_fields": [
+        "acknowledgement"
+      ],
+      "bridge_fields": [
+        "command_id",
+        "actor",
+        "stamp"
+      ],
+      "confirmation": true,
+      "role": "administrator",
+      "completion": "observe_safety_and_readiness_no_auto_motion"
+    },
+    {
+      "id": "event_status",
+      "label": "사건 상태 변경",
+      "screens": [
+        "admin"
+      ],
+      "kind": "service_request",
+      "endpoint": "/unity/events/set_status",
+      "type": "unity_interfaces/srv/SetEventStatus",
+      "fixed": {},
+      "user_fields": [
+        "event_id",
+        "target_status",
+        "note"
+      ],
+      "bridge_fields": [
+        "command_id",
+        "actor",
+        "stamp"
+      ],
+      "confirmation": true,
+      "completion": "observe_event_status_not_a_correlated_command_receipt"
+    },
+    {
+      "id": "refresh",
+      "label": "refresh",
+      "screens": [
+        "robot",
+        "admin"
+      ],
+      "kind": "local_view_action",
+      "endpoint": null,
+      "type": null
+    },
+    {
+      "id": "photo_previous",
+      "label": "photo_previous",
+      "screens": [
+        "robot",
+        "admin"
+      ],
+      "kind": "local_view_action",
+      "endpoint": null,
+      "type": null
+    },
+    {
+      "id": "photo_next",
+      "label": "photo_next",
+      "screens": [
+        "robot",
+        "admin"
+      ],
+      "kind": "local_view_action",
+      "endpoint": null,
+      "type": null
+    },
+    {
+      "id": "photo_play",
+      "label": "photo_play",
+      "screens": [
+        "robot",
+        "admin"
+      ],
+      "kind": "local_view_action",
+      "endpoint": null,
+      "type": null
+    },
+    {
+      "id": "photo_pause",
+      "label": "photo_pause",
+      "screens": [
+        "robot",
+        "admin"
+      ],
+      "kind": "local_view_action",
+      "endpoint": null,
+      "type": null
+    },
+    {
+      "id": "select_event",
+      "label": "select_event",
+      "screens": [
+        "robot",
+        "admin"
+      ],
+      "kind": "local_view_action",
+      "endpoint": null,
+      "type": null
+    },
+    {
+      "id": "toggle_history",
+      "label": "toggle_history",
+      "screens": [
+        "robot",
+        "admin"
+      ],
+      "kind": "local_view_action",
+      "endpoint": null,
+      "type": null
+    },
+    {
+      "id": "call_admin",
+      "label": "관리자 호출",
+      "screens": [
+        "robot"
+      ],
+      "kind": "topic_publish",
+      "endpoint": "/unity/audio/event",
+      "type": "unity_interfaces/msg/AudioEvent",
+      "fixed": {
+        "event_code": "ADMIN_CALL",
+        "priority": 3,
+        "source": "unity_robot_ui",
+        "dedup_key": "ADMIN_CALL"
+      },
+      "user_fields": [],
+      "confirmation": false,
+      "note": "별도 srv 없이 AudioEvent를 재사용. Audio Notifier와 양쪽 UI가 같은 토픽을 구독(2026-09-04 확정, C-06)"
+    },
+    {
+      "id": "manual",
+      "label": "제한 수동조작",
+      "screens": [
+        "admin"
+      ],
+      "kind": "planned_bridge_stream",
+      "endpoint": "/unity/cmd_vel_manual",
+      "type": "geometry_msgs/msg/TwistStamped",
+      "allowed_axes": [
+        "linear.x",
+        "angular.z"
+      ],
+      "deadman": true,
+      "timeout_policy": "valid_autonomous_else_stop",
+      "speed_values": null
+    }
+  ],
+  "panels": [
+    {
+      "id": "mission",
+      "screens": [
+        "robot",
+        "admin"
+      ],
+      "topic": "/unity/mission/state",
+      "type": "unity_interfaces/msg/MissionState",
+      "fields": [
+        "state",
+        "trajectory_id",
+        "waypoint_index",
+        "waypoint_id",
+        "completed_loops",
+        "error_code",
+        "message"
+      ],
+      "missing": "unknown_not_ready",
+      "note": "총 WP 수는 검증된 경로 설정에서만 읽음"
+    },
+    {
+      "id": "readiness",
+      "screens": [
+        "robot",
+        "admin"
+      ],
+      "topic": "/unity/system/readiness",
+      "type": "unity_interfaces/msg/Readiness",
+      "fields": [
+        "ready",
+        "components",
+        "stamp"
+      ],
+      "missing": "not_ready"
+    },
+    {
+      "id": "safety",
+      "screens": [
+        "robot",
+        "admin"
+      ],
+      "topic": "/unity/safety/state",
+      "type": "unity_interfaces/msg/SafetyState",
+      "fields": [
+        "state",
+        "latched",
+        "reason_code",
+        "linear_speed_limit",
+        "angular_speed_limit",
+        "stamp"
+      ],
+      "missing": "unknown_motion_not_authorized"
+    },
+    {
+      "id": "battery_and_base",
+      "screens": [
+        "robot",
+        "admin"
+      ],
+      "topic": "/unity/limo_status",
+      "type": "unity_interfaces/msg/LimoStatusSnapshot",
+      "fields": [
+        "raw.battery_voltage",
+        "raw.motion_mode",
+        "raw.error_code",
+        "received_at",
+        "has_received",
+        "stale"
+      ],
+      "missing": "unknown_voltage",
+      "battery_percent": null
+    },
+    {
+      "id": "events",
+      "screens": [
+        "robot",
+        "admin"
+      ],
+      "topic": "/unity/events",
+      "type": "unity_interfaces/msg/EventArray",
+      "fields": [
+        "events"
+      ],
+      "missing": "unknown_not_zero_events"
+    },
+    {
+      "id": "event_response",
+      "screens": [
+        "robot",
+        "admin"
+      ],
+      "topic": "/unity/event_response/state",
+      "type": "unity_interfaces/msg/EventResponseState",
+      "fields": [
+        "response_id",
+        "event_id",
+        "command_id",
+        "step",
+        "state",
+        "result_code",
+        "evidence_committed",
+        "keepout_zone_id"
+      ],
+      "missing": "unknown_not_success"
+    },
+    {
+      "id": "map_2d",
+      "screens": [
+        "robot",
+        "admin"
+      ],
+      "topic": "/map",
+      "type": "nav_msgs/msg/OccupancyGrid",
+      "fields": [
+        "header",
+        "info",
+        "data"
+      ],
+      "missing": "map_unavailable"
+    },
+    {
+      "id": "camera_original",
+      "screens": [
+        "robot",
+        "admin"
+      ],
+      "topic": "/camera/color/image_raw",
+      "type": "sensor_msgs/msg/Image",
+      "fields": [
+        "header",
+        "height",
+        "width",
+        "encoding",
+        "data"
+      ],
+      "missing": "image_unavailable",
+      "browser_rendering": "web_video_server MJPEG (2026-09-04 확정): <img src=\"http://<limo-host>:8080/stream?topic=/camera/color/image_raw\">. 브라우저는 이 토픽을 직접 구독하지 않는다"
+    },
+    {
+      "id": "camera_annotated",
+      "screens": [
+        "robot",
+        "admin"
+      ],
+      "topic": "/unity/detection_image",
+      "type": "sensor_msgs/msg/Image",
+      "fields": [
+        "header",
+        "height",
+        "width",
+        "encoding",
+        "data"
+      ],
+      "missing": "image_unavailable",
+      "browser_rendering": "web_video_server MJPEG (2026-09-04 확정): <img src=\"http://<limo-host>:8080/stream?topic=/unity/detection_image\">. 브라우저는 이 토픽을 직접 구독하지 않는다"
+    },
+    {
+      "id": "diagnostics",
+      "screens": [
+        "robot",
+        "admin"
+      ],
+      "topic": "/diagnostics",
+      "type": "diagnostic_msgs/msg/DiagnosticArray",
+      "fields": [
+        "header",
+        "status"
+      ],
+      "missing": "health_unknown"
+    },
+    {
+      "id": "lidar",
+      "screens": [
+        "admin"
+      ],
+      "topic": "/scan",
+      "type": "sensor_msgs/msg/LaserScan",
+      "fields": [
+        "header",
+        "ranges"
+      ],
+      "missing": "lidar_unavailable"
+    },
+    {
+      "id": "map_3d",
+      "screens": [
+        "robot",
+        "admin"
+      ],
+      "topic": "/unity/map3d/state",
+      "type": "unity_interfaces/msg/Map3dState",
+      "fields": [
+        "map_id",
+        "map_version",
+        "last_saved_stamp",
+        "path",
+        "save_in_progress",
+        "reason_code"
+      ],
+      "missing": "map3d_unavailable",
+      "note": "상태 토픽만 바인딩. 누적 3D 지도 자체는 파일(maps_3d/)이며 이 패널은 화면 렌더링을 아직 구현하지 않음(2026-09-04 확정, C-04)"
+    },
+    {
+      "id": "robot_pose_map",
+      "screens": [
+        "robot",
+        "admin"
+      ],
+      "topic": null,
+      "type": null,
+      "fields": [],
+      "missing": "contract_pending",
+      "binding_status": "pending"
+    },
+    {
+      "id": "planned_path",
+      "screens": [
+        "robot",
+        "admin"
+      ],
+      "topic": null,
+      "type": null,
+      "fields": [],
+      "missing": "contract_pending",
+      "binding_status": "pending"
+    },
+    {
+      "id": "network_sync",
+      "screens": [
+        "robot",
+        "admin"
+      ],
+      "topic": "/unity/network/state",
+      "type": "unity_interfaces/msg/NetworkState",
+      "fields": [
+        "state",
+        "last_admin_heartbeat",
+        "heartbeat_age_sec",
+        "pending_sync_count"
+      ],
+      "missing": "network_state_unknown",
+      "note": "2026-09-04 확정, C-06. heartbeat 임계값은 TBD-TEST"
+    },
+    {
+      "id": "event_history",
+      "screens": [
+        "robot",
+        "admin"
+      ],
+      "topic": null,
+      "type": null,
+      "fields": [],
+      "missing": "contract_pending",
+      "binding_status": "pending"
+    },
+    {
+      "id": "log_export",
+      "screens": [
+        "robot",
+        "admin"
+      ],
+      "topic": null,
+      "type": null,
+      "fields": [],
+      "missing": "contract_pending",
+      "binding_status": "pending"
+    },
+    {
+      "id": "trajectory_catalog",
+      "screens": [
+        "robot",
+        "admin"
+      ],
+      "topic": null,
+      "type": null,
+      "fields": [],
+      "source": "file",
+      "file_source": "unity_navigation/trajectories/trajectories.template.yaml (실제 배포본은 map_catalog.template.yaml과 같은 배치 방식)",
+      "admin_source": "local_cache_then_limo_sync",
+      "missing": "contract_pending",
+      "binding_status": "pending",
+      "note": "history_loading과 같은 파일 기반 방식으로 결정(2026-09-04, C-06). ROS 토픽 대신 로컬 파일을 읽는다. 실제 파일 경로가 확정되지 않아 pending 유지"
+    },
+    {
+      "id": "selected_velocity",
+      "screens": [
+        "robot",
+        "admin"
+      ],
+      "topic": null,
+      "type": null,
+      "fields": [],
+      "missing": "contract_pending",
+      "binding_status": "pending"
+    }
+  ],
+  "command_display_states": [
+    "NOT_SENT",
+    "SENDING",
+    "ACCEPTED",
+    "REJECTED",
+    "UNCONFIRMED"
+  ],
+  "result_rules": {
+    "accepted_is_completion": false,
+    "retry_same_payload_same_command_id": true,
+    "replay_requests_after_reconnect": false,
+    "raw_actor_is_authentication": false
+  },
+  "event_statuses": [
+    "ACTIVE",
+    "ACKNOWLEDGED",
+    "IN_PROGRESS",
+    "CLEARED",
+    "FALSE_POSITIVE"
+  ],
+  "hidden_from_active_map": [
+    "CLEARED",
+    "FALSE_POSITIVE"
+  ],
+  "pending": {
+    "freshness_timeouts": null,
+    "command_response_timeout_sec": null,
+    "authentication": null,
+    "manual_speeds": null
+  }
+}

@@ -1,0 +1,16 @@
+{
+  "kind": "development_plan_not_ros_parameters",
+  "nodes": [
+    {
+      "id": "unity_startup_monitor",
+      "module": "startup_monitor",
+      "implementation": "implemented_not_build_verified",
+      "configuration": {},
+      "remaining": [
+        "실제 launch 파라미터 경로 확정",
+        "LIMO ROS graph에서 lifecycle 및 TF 이름 검증",
+        "재부팅 5회 READY 시험"
+      ]
+    }
+  ]
+}

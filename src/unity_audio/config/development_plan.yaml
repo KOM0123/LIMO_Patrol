@@ -1,0 +1,16 @@
+{
+  "kind": "development_plan_not_ros_parameters",
+  "nodes": [
+    {
+      "id": "unity_audio_notifier",
+      "module": "audio_notifier",
+      "implementation": "implemented_not_build_verified",
+      "configuration": {},
+      "remaining": [
+        "오디오 장치 확인",
+        "반복 경고 제한",
+        "오디오 실패로 안전 로직 차단 금지"
+      ]
+    }
+  ]
+}

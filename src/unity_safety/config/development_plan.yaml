@@ -1,0 +1,30 @@
+{
+  "kind": "development_plan_not_ros_parameters",
+  "nodes": [
+    {
+      "id": "unity_safety_supervisor",
+      "module": "safety_supervisor",
+      "implementation": "implemented_not_build_verified",
+      "configuration": {},
+      "remaining": [
+        "odometry STOP callback 시험 완료, 실차 검증과 필수 임계값 확정 필요",
+        "DETOUR 준비/실행과 사건 정지 해제 프로토콜 연결",
+        "장애물만 조건부 자동 재개",
+        "긴급정지와 시스템 장애의 관리자 해제",
+        "실차에서 정지 거리 확정"
+      ]
+    },
+    {
+      "id": "unity_velocity_arbiter",
+      "module": "velocity_arbiter",
+      "implementation": "planned",
+      "configuration": {},
+      "remaining": [
+        "긴급정지 우선",
+        "수동 timeout 시 유효 자율 입력으로 전환",
+        "모든 입력 stale이면 0",
+        "linear.x와 angular.z만 허용"
+      ]
+    }
+  ]
+}

@@ -1,0 +1,151 @@
+"""Real ROS message callbacks with mocked transport, no ROS graph."""
+
+import copy
+from types import SimpleNamespace
+
+from builtin_interfaces.msg import Time
+from nav_msgs.msg import OccupancyGrid
+from unity_interfaces.msg import Event, EventArray
+from unity_interfaces.srv import ExecuteEventStep
+from unity_navigation.keepout_core import KeepoutRegistry
+from unity_navigation.keepout_filter_adapter import KeepoutFilterAdapter
+
+
+def adapter():
+    outputs = []
+    pub = SimpleNamespace(publish=lambda msg: outputs.append(copy.deepcopy(msg)))
+    journal = SimpleNamespace(active={}, calls=[],
+                              append=lambda op, zone: journal.calls.append((op, zone)))
+    node = SimpleNamespace(
+        map=None, grid=None, map_changed=False, commands={}, event_updates={}, timeout=5.,
+        registry=KeepoutRegistry(default_radius_m=.2),
+        journal=journal,
+        info_pub=pub, mask_pub=pub, result_pub=pub,
+        get_clock=lambda: SimpleNamespace(now=lambda: SimpleNamespace(
+            to_msg=lambda: Time(sec=10))))
+    node.publish_mask = lambda: KeepoutFilterAdapter.publish_mask(node)
+    node.tick = lambda: KeepoutFilterAdapter.tick(node)
+    node.get_logger = lambda: SimpleNamespace(error=lambda *_: None)
+    return node, outputs
+
+
+def map_message(stamp=1):
+    message = OccupancyGrid()
+    message.header.frame_id = 'map'
+    message.header.stamp.sec = stamp
+    message.info.width = message.info.height = 10
+    message.info.resolution = 1.
+    message.info.origin.orientation.w = 1.
+    message.data = [0] * 100
+    return message
+
+
+def request():
+    message = ExecuteEventStep.Request(
+        command_id='c1', response_id='r1', event_id='e1', actor='event_manager',
+        scenario_id=1, step='REGISTER_KEEPOUT', location_valid=True)
+    message.location.header.frame_id = 'map'
+    message.location.point.x = message.location.point.y = 5.
+    return message
+
+
+def test_publish_is_not_completion_and_old_costmap_cannot_ack():
+    node, _ = adapter()
+    KeepoutFilterAdapter.on_map(node, map_message())
+    response = KeepoutFilterAdapter.on_request(
+        node, request(), ExecuteEventStep.Response())
+    assert response.accepted and response.current_state == 'RUNNING'
+    costmap = map_message(stamp=9)
+    costmap.data = [100] * 100
+    KeepoutFilterAdapter.on_costmap(node, costmap)
+    assert node.commands['c1']['result'].state == 'RUNNING'
+    costmap.header.stamp.sec = 11
+    node.get_clock = lambda: SimpleNamespace(now=lambda: SimpleNamespace(
+        to_msg=lambda: Time(sec=12)))
+    KeepoutFilterAdapter.on_costmap(node, costmap)
+    result = node.commands['c1']['result']
+    assert result.state == 'SUCCEEDED'
+    assert result.response_id == 'r1'
+    assert result.keepout_zone_id
+
+
+def test_duplicate_does_not_register_again_and_conflict_rejected():
+    node, _ = adapter()
+    KeepoutFilterAdapter.on_map(node, map_message())
+    message = request()
+    for _ in range(2):
+        assert KeepoutFilterAdapter.on_request(
+            node, message, ExecuteEventStep.Response()).accepted
+    assert node.registry.active_count == 1
+    message.event_id = 'other'
+    response = KeepoutFilterAdapter.on_request(
+        node, message, ExecuteEventStep.Response())
+    assert not response.accepted
+    assert response.result_code == 'COMMAND_ID_CONFLICT'
+
+
+def test_new_command_for_same_event_reuses_active_zone():
+    node, _ = adapter()
+    KeepoutFilterAdapter.on_map(node, map_message())
+    first = request()
+    assert KeepoutFilterAdapter.on_request(
+        node, first, ExecuteEventStep.Response()).accepted
+    zone_id = node.registry.latest_zone_for_event('e1').zone_id
+    second = request()
+    second.command_id = 'c2'
+    assert KeepoutFilterAdapter.on_request(
+        node, second, ExecuteEventStep.Response()).accepted
+    assert node.registry.active_count == 1
+    assert node.registry.latest_zone_for_event('e1').zone_id == zone_id
+    assert [call[0] for call in node.journal.calls].count('REGISTER') == 1
+
+
+def test_map_change_blocks_pending_application():
+    node, _ = adapter()
+    KeepoutFilterAdapter.on_map(node, map_message())
+    KeepoutFilterAdapter.on_request(node, request(), ExecuteEventStep.Response())
+    changed = map_message()
+    changed.data[0] = 100
+    KeepoutFilterAdapter.on_map(node, changed)
+    node.tick()
+    assert node.commands['c1']['result'].state == 'BLOCKED'
+
+
+def test_cleared_releases_scenarios_one_to_four_only():
+    node, outputs = adapter()
+    KeepoutFilterAdapter.on_map(node, map_message())
+    for event_id, scenario in (('auto', 1), ('admin', 5), ('false', 2)):
+        zone = node.registry.register(
+            event_id=event_id, map_position={'x': scenario, 'y': scenario})
+        node.journal.append('REGISTER', zone)
+    batch = EventArray(events=[
+        Event(event_id='auto', scenario_id=1, status='CLEARED'),
+        Event(event_id='admin', scenario_id=5, status='CLEARED'),
+        Event(event_id='false', scenario_id=2, status='FALSE_POSITIVE'),
+    ])
+    for event in batch.events:
+        event.header.stamp.sec = 10
+    before = len(outputs)
+    KeepoutFilterAdapter.on_events(node, batch)
+    assert not node.registry.zones_for_event('auto')
+    assert node.registry.zones_for_event('admin')
+    assert node.registry.zones_for_event('false')
+    assert node.journal.calls[-1][0] == 'RELEASE'
+    assert len(outputs) == before + 2  # filter info and mask
+
+
+def test_stale_cleared_cannot_remove_reactivated_event_zone():
+    node, _ = adapter()
+    KeepoutFilterAdapter.on_map(node, map_message())
+    zone = node.registry.register(
+        event_id='e1', map_position={'x': 1., 'y': 1.})
+    node.journal.append('REGISTER', zone)
+    active = EventArray(events=[Event(
+        event_id='e1', scenario_id=1, status='ACTIVE')])
+    active.events[0].header.stamp.sec = 20
+    KeepoutFilterAdapter.on_events(node, active)
+    stale = EventArray(events=[Event(
+        event_id='e1', scenario_id=1, status='CLEARED')])
+    stale.events[0].header.stamp.sec = 10
+    KeepoutFilterAdapter.on_events(node, stale)
+    assert node.registry.zone(zone.zone_id) == zone

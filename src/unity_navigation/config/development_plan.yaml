@@ -1,0 +1,16 @@
+{
+  "kind": "development_plan_not_ros_parameters",
+  "motion_mode": "four_differential",
+  "allowed_velocity_axes": [
+    "linear.x",
+    "angular.z"
+  ],
+  "reference": "IFPR navigation examples; vendor sources stay unchanged",
+  "team_map": null,
+  "waypoints": [],
+  "trajectories": [],
+  "required_waypoint_count": 20,
+  "required_trajectory_count": 4,
+  "nav2_parameters": null,
+  "costmap_keepout_implementation": null
+}

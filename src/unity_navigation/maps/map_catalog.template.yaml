@@ -1,0 +1,17 @@
+{
+  "schema_version": 1,
+  "kind": "map_catalog_template",
+  "runtime_enabled": false,
+  "selected_map_id": null,
+  "maps": [],
+  "entry_required_fields": [
+    "map_id",
+    "map_version",
+    "yaml_path",
+    "yaml_sha256",
+    "image_path",
+    "image_sha256",
+    "frame_id"
+  ],
+  "frame_id": "map"
+}

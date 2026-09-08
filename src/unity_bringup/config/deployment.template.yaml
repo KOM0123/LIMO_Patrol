@@ -1,0 +1,62 @@
+{
+  "schema_version": 1,
+  "kind": "deployment_template_not_ros_parameters",
+  "runtime_enabled": false,
+  "platform": {
+    "ros_distro": "humble",
+    "ros_domain_id": 0,
+    "rmw_implementation": "rmw_fastrtps_cpp",
+    "ros_localhost_only": false,
+    "motion_mode": "four_differential"
+  },
+  "limo": {
+    "assets_root": null,
+    "runtime_root": null,
+    "map_catalog": null,
+    "waypoint_file": null,
+    "trajectory_file": null,
+    "model_catalog": null
+  },
+  "admin": {
+    "cache_root": null,
+    "required_for_robot_readiness": false
+  },
+  "runtime_layout": {
+    "event_log": "logs/events.jsonl",
+    "response_log": "logs/responses.jsonl",
+    "sync_log": "logs/sync.jsonl",
+    "system_log": "logs/system.jsonl",
+    "event_directory": "events/{wall_date}/{wall_time}_{event_id}/{generation_id}",
+    "original_image": "original.jpg",
+    "annotated_image": "annotated.jpg",
+    "event_metadata": "metadata.json",
+    "logs": "logs",
+    "outbox_artifacts": "outbox",
+    "maps_3d": "maps_3d"
+  },
+  "provided_ros_parameter_files": [
+    {
+      "package": "unity_navigation",
+      "path": "config/limo_ekf.yaml"
+    },
+    {
+      "package": "unity_utils",
+      "path": "config/limo_status_adapter.yaml"
+    }
+  ],
+  "retention": {
+    "automatic_delete": false,
+    "event_days": null,
+    "log_days": null,
+    "admin_cache_days": null
+  },
+  "storage_limits": {
+    "minimum_free_bytes": null,
+    "max_image_bytes": null,
+    "max_map3d_bytes": null
+  },
+  "backup": {
+    "file_log_copy": "writer_stopped_or_verified_complete_record_boundary",
+    "include_credentials": false
+  }
+}

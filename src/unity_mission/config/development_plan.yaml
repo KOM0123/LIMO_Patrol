@@ -1,0 +1,17 @@
+{
+  "kind": "development_plan_not_ros_parameters",
+  "nodes": [
+    {
+      "id": "unity_mission_manager",
+      "module": "mission_manager",
+      "implementation": "planned",
+      "configuration": {},
+      "remaining": [
+        "Waypoint와 trajectory 참조 검사",
+        "한 번에 Nav2 goal 하나",
+        "명령 ID 중복 방지",
+        "정지와 재개 정책"
+      ]
+    }
+  ]
+}

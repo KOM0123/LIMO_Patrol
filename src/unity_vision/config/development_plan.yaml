@@ -1,0 +1,51 @@
+{
+  "kind": "development_plan_not_ros_parameters",
+  "nodes": [
+    {
+      "id": "unity_object_detector",
+      "module": "object_detector",
+      "implementation": "implemented_missing_system_dependency",
+      "configuration": {},
+      "remaining": [
+        "LIMO aarch64용 TensorFlow 추론 런타임 확보",
+        "다중 클래스 YOLO 객체 모델은 별도 통합",
+        "사람 전용 분류 제외",
+        "입력 시각 보존"
+      ]
+    },
+    {
+      "id": "unity_liquid_segmenter",
+      "module": "liquid_segmenter",
+      "implementation": "planned",
+      "configuration": {},
+      "remaining": [
+        "확정한 마스크 계약에 맞는 생성과 검증 구현",
+        "후보 없는 프레임 처리",
+        "품질과 지연 측정"
+      ]
+    },
+    {
+      "id": "unity_detection_localizer",
+      "module": "detection_localizer",
+      "implementation": "implemented_missing_system_dependency",
+      "configuration": {},
+      "remaining": [
+        "위치 불가 상태 보존",
+        "depth 유효성 검사",
+        "좌표와 frame 검증"
+      ]
+    },
+    {
+      "id": "unity_3d_mapper",
+      "module": "mapper_3d",
+      "implementation": "implemented_not_build_verified",
+      "configuration": {},
+      "remaining": [
+        "출력 인터페이스 확정",
+        "map→odom 발행 금지",
+        "주행보다 낮은 처리 우선순위"
+      ]
+    }
+  ],
+  "contract_document": "docs/13_PERCEPTION_EVENT_FLOW.md"
+}

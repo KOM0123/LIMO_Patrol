@@ -1,0 +1,89 @@
+{
+  "schema_version": 1,
+  "kind": "file_log_contract_not_runtime_config",
+  "runtime_enabled": false,
+  "library_implementation": "file_io_tested_no_ros_node",
+  "writer_module": "unity_event.file_log.FileLogStore",
+  "gui_loader_module": "unity_ui.history_loader.HistoryLoader",
+  "supported_record_versions": [1, 2],
+  "record_version_2": "event_snapshot_with_atomic_status_command_only",
+  "storage_backend": "jsonl_files",
+  "encoding": "utf-8",
+  "framing": "one_json_object_per_line_with_trailing_newline",
+  "writer": "unity_event_manager",
+  "write_mode": "append_only_single_writer",
+  "files": {
+    "events": "logs/events.jsonl",
+    "responses": "logs/responses.jsonl",
+    "sync": "logs/sync.jsonl",
+    "system": "logs/system.jsonl"
+  },
+  "record_required_fields": [
+    "schema_version", "log_id", "sequence", "record_id", "record_type",
+    "recorded_at_utc", "ros_time_ns", "payload"
+  ],
+  "ordering": {
+    "key": ["log_id", "sequence"],
+    "sequence": "positive_integer_monotonic_per_file_across_restarts",
+    "contiguous_from_one": true,
+    "clock_is_ordering_key": false,
+    "log_id": "persistent_file_identity_not_process_session",
+    "conflicting_duplicate": "report_error_do_not_overwrite"
+  },
+  "record_types": {
+    "event_snapshot": {
+      "file": "events",
+      "payload_required_fields": [
+        "event", "evidence_state", "map_id", "map_version",
+        "source_sessions", "actor", "note"
+      ],
+      "event_fields": "all_fields_of_unity_interfaces/msg/Event",
+      "event_encoding": "ros_fields_as_json_objects_and_arrays",
+      "v2_additional_required_fields": ["status_command"],
+      "status_command_fields": "all_fields_of_unity_interfaces/srv/SetEventStatus_Request",
+      "snapshot": "complete_event_not_patch",
+      "evidence_states": ["PENDING", "COMMITTED", "FAILED"],
+      "unknown_metadata": null
+    },
+    "response_snapshot": {
+      "file": "responses",
+      "payload_required_fields": ["request", "state"],
+      "state_fields": "all_fields_of_unity_interfaces/msg/EventResponseState"
+    },
+    "sync_update": {
+      "file": "sync",
+      "payload_required_fields": [
+        "message_id", "source_log_id", "source_sequence", "sync_state"
+      ],
+      "sync_states": ["PENDING", "ACKNOWLEDGED"]
+    },
+    "system_message": {
+      "file": "system",
+      "payload_required_fields": ["component", "severity", "code", "message"]
+    }
+  },
+  "durability": {
+    "success_after": "images_finalized_then_record_append_flush_fsync",
+    "stop_waits_for_storage": false,
+    "automatic_repair_or_truncate": false,
+    "recovery_required_before_append_to_damaged_log": true,
+    "image_reference": "relative_to_runtime_root_no_escape"
+  },
+  "gui_loading": {
+    "on_start": "replay_saved_logs_then_follow_new_complete_records",
+    "robot_source": "limo_runtime_root",
+    "admin_source": "local_cache_then_limo_sync",
+    "latest_event_key": "event.event_id",
+    "historical_records_preserved": true,
+    "inactive_marker_statuses": ["CLEARED", "FALSE_POSITIVE"],
+    "loaded_history_is_live_health": false,
+    "loaded_history_replays_commands": false,
+    "missing_file": "display_not_loaded_not_confirmed_empty",
+    "incomplete_last_line": "defer_and_warn_never_modify_source",
+    "invalid_record_or_version": "report_error_mark_history_incomplete",
+    "missing_image": "show_missing_image_keep_event",
+    "reader_writes_source": false
+  },
+  "rotation": {"enabled": false, "policy": null},
+  "automatic_delete": false
+}

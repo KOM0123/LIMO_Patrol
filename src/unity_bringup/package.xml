@@ -1,0 +1,20 @@
+<?xml version="1.0"?>
+<package format="3">
+  <name>unity_bringup</name>
+  <version>0.1.0</version>
+  <description>System launch and configuration package scaffold.</description>
+  <maintainer email="team-unity@example.invalid">Team Unity</maintainer>
+  <!-- Replace these metadata placeholders before distributing the package. -->
+  <license>TODO</license>
+  <buildtool_depend>ament_cmake</buildtool_depend>
+  <test_depend>ament_cmake_pytest</test_depend>
+  <test_depend>ament_index_python</test_depend>
+  <test_depend>python3-pytest</test_depend>
+  <test_depend>python3-yaml</test_depend>
+  <test_depend>unity_navigation</test_depend>
+  <test_depend>unity_vision</test_depend>
+  <test_depend>unity_utils</test_depend>
+  <export>
+    <build_type>ament_cmake</build_type>
+  </export>
+</package>

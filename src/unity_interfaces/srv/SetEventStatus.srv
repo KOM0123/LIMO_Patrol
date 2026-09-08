@@ -1,0 +1,13 @@
+string command_id
+string event_id
+string target_status
+string actor
+string note
+builtin_interfaces/Time stamp
+---
+bool accepted false
+string command_id
+string result_code
+string message
+string current_state
+builtin_interfaces/Time stamp

@@ -1,0 +1,28 @@
+string STOP=STOP
+string SAVE_EVIDENCE=SAVE_EVIDENCE
+string MAP_MARKER=MAP_MARKER
+string ALERT=ALERT
+string REGISTER_KEEPOUT=REGISTER_KEEPOUT
+string DETOUR=DETOUR
+string CONTINUE=CONTINUE
+
+string command_id
+string response_id
+string event_id
+# Approved numbered visual scenarios 1..6; 0 is invalid for this service.
+uint8 scenario_id
+string step
+string actor
+builtin_interfaces/Time stamp
+unity_interfaces/DetectionReference[] observations
+# map frame; location_valid=false forbids using the default origin as a target.
+geometry_msgs/PointStamped location
+bool location_valid false
+---
+# Acceptance is not completion. Track EventResponseState by command_id.
+bool accepted false
+string command_id
+string result_code
+string message
+string current_state
+builtin_interfaces/Time stamp

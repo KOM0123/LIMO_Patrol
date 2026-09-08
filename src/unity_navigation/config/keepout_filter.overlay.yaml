@@ -1,0 +1,19 @@
+# Merge into the final team Nav2 parameters; NOT a complete Nav2 configuration.
+# Preserve existing plugin lists. Do not apply to the currently mapping robot.
+global_costmap:
+  global_costmap:
+    ros__parameters:
+      always_send_full_costmap: true
+      filters: [keepout_filter]
+      keepout_filter:
+        plugin: nav2_costmap_2d::KeepoutFilter
+        enabled: true
+        filter_info_topic: /unity/keepout/filter_info
+local_costmap:
+  local_costmap:
+    ros__parameters:
+      filters: [keepout_filter]
+      keepout_filter:
+        plugin: nav2_costmap_2d::KeepoutFilter
+        enabled: true
+        filter_info_topic: /unity/keepout/filter_info

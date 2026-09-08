@@ -1,0 +1,104 @@
+{
+  "schema_version": 1,
+  "kind": "event_response_contract_not_runtime_config",
+  "runtime_enabled": false,
+  "step_owners": {
+    "STOP": "unity_safety_supervisor",
+    "SAVE_EVIDENCE": "unity_event_manager",
+    "MAP_MARKER": "unity_event_manager",
+    "ALERT": "unity_event_manager",
+    "REGISTER_KEEPOUT": "unity_navigation_adapter",
+    "DETOUR": "unity_mission_manager",
+    "CONTINUE": "unity_mission_manager"
+  },
+  "service_type": "unity_interfaces/srv/ExecuteEventStep",
+  "progress_topic": "/unity/event_response/state",
+  "progress_type": "unity_interfaces/msg/EventResponseState",
+  "scenarios": [
+    {
+      "scenario_id": 1,
+      "name": "액체 유출",
+      "steps": [
+        "STOP",
+        "SAVE_EVIDENCE",
+        "MAP_MARKER",
+        "ALERT",
+        "REGISTER_KEEPOUT",
+        "DETOUR"
+      ],
+      "keepout_release": "auto_on_event_cleared"
+    },
+    {
+      "scenario_id": 2,
+      "name": "낙하물과 방치 공구",
+      "steps": [
+        "STOP",
+        "SAVE_EVIDENCE",
+        "MAP_MARKER",
+        "ALERT",
+        "REGISTER_KEEPOUT",
+        "DETOUR"
+      ],
+      "keepout_release": "auto_on_event_cleared"
+    },
+    {
+      "scenario_id": 3,
+      "name": "케이블 또는 호스 돌출",
+      "steps": [
+        "STOP",
+        "SAVE_EVIDENCE",
+        "MAP_MARKER",
+        "ALERT",
+        "REGISTER_KEEPOUT",
+        "DETOUR"
+      ],
+      "keepout_release": "auto_on_event_cleared"
+    },
+    {
+      "scenario_id": 4,
+      "name": "팔레트 또는 상자의 통로 침범",
+      "steps": [
+        "STOP",
+        "SAVE_EVIDENCE",
+        "MAP_MARKER",
+        "ALERT",
+        "REGISTER_KEEPOUT",
+        "DETOUR"
+      ],
+      "keepout_release": "auto_on_event_cleared"
+    },
+    {
+      "scenario_id": 5,
+      "name": "정비 중 표지",
+      "steps": [
+        "STOP",
+        "SAVE_EVIDENCE",
+        "MAP_MARKER",
+        "ALERT",
+        "REGISTER_KEEPOUT",
+        "DETOUR"
+      ],
+      "keepout_release": "administrator_only"
+    },
+    {
+      "scenario_id": 6,
+      "name": "열린 제어반",
+      "steps": [
+        "SAVE_EVIDENCE",
+        "MAP_MARKER",
+        "ALERT",
+        "CONTINUE"
+      ],
+      "keepout_release": "not_applicable"
+    }
+  ],
+  "general_obstacle_policy": "LiDAR safety path; no person-specific detection or visual scenario assignment",
+  "thresholds": {
+    "keepout_radius_m": null,
+    "confirmation_frames": null,
+    "command_timeout_sec": null
+  },
+  "policy_notes": {
+    "keepout_release_2026_09_04": "1~4번(auto_on_event_cleared)은 사건이 CLEARED로 확정되면 keepout도 함께 자동 해제한다. 5번(administrator_only)만 관리자 수동 해제를 유지한다. 근거: docs/16_INTEGRATION_AUDIT.md D-05."
+  }
+}

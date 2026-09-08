@@ -1,0 +1,18 @@
+string START=START
+string PAUSE=PAUSE
+string RESUME=RESUME
+string CANCEL=CANCEL
+string RETURN=RETURN
+
+string command_id
+string command
+string trajectory_id
+string actor
+builtin_interfaces/Time stamp
+---
+bool accepted false
+string command_id
+string result_code
+string message
+string current_state
+builtin_interfaces/Time stamp

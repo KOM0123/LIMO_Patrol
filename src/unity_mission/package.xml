@@ -1,0 +1,24 @@
+<?xml version="1.0"?>
+<package format="3">
+  <name>unity_mission</name>
+  <version>0.1.0</version>
+  <description>Mission manager package scaffold.</description>
+  <maintainer email="team-unity@example.invalid">Team Unity</maintainer>
+  <!-- Replace these metadata placeholders before distributing the package. -->
+  <license>TODO</license>
+  <buildtool_depend>ament_python</buildtool_depend>
+  <!-- 2026-09-04: mission_manager.py node deps. nav2_msgs is not installed
+       on this dev machine; only mission_core.py/geometry_utils.py were
+       verified this session (see their module docstrings). -->
+  <exec_depend>rclpy</exec_depend>
+  <exec_depend>nav2_msgs</exec_depend>
+  <exec_depend>nav_msgs</exec_depend>
+  <exec_depend>rosidl_runtime_py</exec_depend>
+  <exec_depend>unity_interfaces</exec_depend>
+  <exec_depend>python3-yaml</exec_depend>
+  <test_depend>ament_index_python</test_depend>
+  <test_depend>python3-pytest</test_depend>
+  <export>
+    <build_type>ament_python</build_type>
+  </export>
+</package>

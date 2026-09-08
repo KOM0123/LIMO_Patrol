@@ -1,0 +1,37 @@
+# colcon and ROS runtime outputs
+/build/
+/install/
+/log/
+
+# Python and test caches
+**/__pycache__/
+**/.pytest_cache/
+*.py[cod]
+*.egg-info/
+
+# Machine-specific model binaries and recorded sensor data
+*.engine
+*.onnx
+*.keras
+*.pt
+*.pth
+*.bag
+*.bag.active
+*.mcap
+
+# Runtime records and local credentials
+runtime_data/
+*.db
+*.sqlite*
+*.log
+.env
+.env.*
+
+# Editors
+.vscode/
+.idea/
+
+# Windows download metadata accidentally preserved in the vendor snapshot
+*:Zone.Identifier
+
+!.gitkeep

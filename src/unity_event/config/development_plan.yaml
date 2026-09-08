@@ -1,0 +1,27 @@
+{
+  "kind": "development_plan_not_ros_parameters",
+  "nodes": [
+    {
+      "id": "unity_event_manager",
+      "module": "event_manager",
+      "implementation": "implemented_not_build_verified",
+      "configuration": {},
+      "remaining": [
+        "EventProcessor를 실제 ROS 구독 및 SetEventStatus 서비스에 연결",
+        "탐지 확정기와 사진 캐시 및 인증 결과 입력 연결",
+        "손상 로그 복구 및 고아 사진 대조 도구",
+        "event_id 기반 동기화",
+        "정적 대응 계약에 맞는 단계 실행과 실패 처리 구현"
+      ]
+    }
+  ],
+  "contract_document": "docs/13_PERCEPTION_EVENT_FLOW.md",
+  "implemented_libraries": ["unity_event/file_log.py", "unity_event/event_core.py"],
+  "library_test_scope": "temporary_files_no_ros_node",
+  "reactivation_policy": "same_event_id_active_with_new_evidence",
+  "processor_runtime_values": {
+    "class_scenarios": null,
+    "dedup_radius_m": null,
+    "dedup_window_ns": null
+  }
+}
