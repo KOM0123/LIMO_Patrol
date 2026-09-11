@@ -30,6 +30,7 @@ class LimoYoloDetector(Node):
         self.declare_parameter("imgsz", 640)
         self.declare_parameter("device", "0")
         self.declare_parameter("class_ids", [0, 1, 2, 3])
+        # 순간 오탐을 막기 위해 필요한 연속 탐지 횟수와 위치 겹침 기준
         self.declare_parameter("confirmation_frames", 3)
         self.declare_parameter("confirmation_iou", 0.1)
         self.declare_parameter("publish_annotated", True)
@@ -48,6 +49,7 @@ class LimoYoloDetector(Node):
         self.confirmation_iou = float(
             self.get_parameter("confirmation_iou").value
         )
+        # 이전 프레임의 클래스, 위치, 연속 탐지 횟수를 저장
         self.tracks = []
 
         image_topic = self.get_parameter("image_topic").value
@@ -96,6 +98,7 @@ class LimoYoloDetector(Node):
                 verbose=False,
             )
             result = results[0]
+            # 원본 탐지 결과를 연속 프레임 판정에 사용할 후보로 변환
             candidates = []
 
             if result.boxes is not None:
@@ -123,6 +126,7 @@ class LimoYoloDetector(Node):
                         }
                     )
 
+            # 같은 물체가 연속으로 확인된 경우에만 최종 탐지로 사용
             detections, confirmed_box_indices = self.confirm_detections(candidates)
 
             payload = {
@@ -139,6 +143,7 @@ class LimoYoloDetector(Node):
             self.detections_publisher.publish(String(data=json.dumps(payload)))
 
             if self.publish_annotated:
+                # 확정되지 않은 후보는 바운딩 박스 영상에서도 제거
                 if result.boxes is not None:
                     if confirmed_box_indices:
                         result.boxes = result.boxes[confirmed_box_indices]
@@ -154,7 +159,7 @@ class LimoYoloDetector(Node):
             self.inference_lock.release()
 
     def confirm_detections(self, candidates):
-        """Return detections that persist at a similar position across frames."""
+        """비슷한 위치에서 여러 프레임 유지된 탐지만 반환한다."""
         current_tracks = []
         used_track_indices = set()
         confirmed_detections = []
@@ -164,6 +169,7 @@ class LimoYoloDetector(Node):
             best_track_index = None
             best_iou = self.confirmation_iou
 
+            # 같은 클래스 중 바운딩 박스가 가장 잘 겹치는 이전 탐지를 찾음
             for track_index, track in enumerate(self.tracks):
                 if track_index in used_track_indices:
                     continue
@@ -188,6 +194,7 @@ class LimoYoloDetector(Node):
                 }
             )
 
+            # 설정한 연속 프레임 수를 채운 물체만 JSON과 영상에 표시
             if consecutive_frames >= self.confirmation_frames:
                 confirmed_detections.append(candidate["payload"])
                 confirmed_box_indices.append(candidate["box_index"])
@@ -197,7 +204,7 @@ class LimoYoloDetector(Node):
 
     @staticmethod
     def bbox_iou(first, second):
-        """Calculate intersection over union for two xyxy bounding boxes."""
+        """두 바운딩 박스의 겹침 비율(IoU)을 계산한다."""
         x_min = max(first[0], second[0])
         y_min = max(first[1], second[1])
         x_max = min(first[2], second[2])
