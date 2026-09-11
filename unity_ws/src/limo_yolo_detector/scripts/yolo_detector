@@ -1,0 +1,9 @@
+#!/usr/bin/env bash
+set -eo pipefail
+
+source /opt/ros/humble/setup.bash
+source /home/wego/ros2_ws/install/setup.bash
+source /home/wego/miniconda3/etc/profile.d/conda.sh
+conda activate dl_env
+
+exec python /home/wego/ros2_ws/src/limo_yolo_detector/limo_yolo_detector/yolo_detector_node.py "$@"
