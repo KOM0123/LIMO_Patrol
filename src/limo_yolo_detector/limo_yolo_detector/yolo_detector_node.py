@@ -1,5 +1,5 @@
 #!/usr/bin/env python3
-"""Subscribe to a ROS2 image topic and run YOLO11n TensorRT inference."""
+"""ROS2 이미지 토픽을 구독하고 YOLO11n TensorRT 추론을 실행한다."""
 
 import json
 import threading
@@ -15,7 +15,7 @@ from ultralytics import YOLO
 
 
 class LimoYoloDetector(Node):
-    """Publishes JSON detections and an optional annotated image."""
+    """JSON 탐지 결과와 바운딩 박스 영상을 발행한다."""
 
     def __init__(self):
         super().__init__("limo_yolo_detector")
@@ -77,7 +77,7 @@ class LimoYoloDetector(Node):
         )
 
     def image_callback(self, message: Image):
-        # Do not accumulate stale frames while TensorRT is processing one image.
+        # TensorRT 처리 중 들어온 오래된 프레임은 쌓지 않고 건너뜀
         if not self.inference_lock.acquire(blocking=False):
             return
 
@@ -153,7 +153,7 @@ class LimoYoloDetector(Node):
                 self.annotated_publisher.publish(
                     self.bgr_to_image_message(annotated, message)
                 )
-        except Exception as error:  # Keep the node alive if one frame is malformed.
+        except Exception as error:  # 프레임 하나에 오류가 있어도 노드는 계속 실행
             self.get_logger().error(f"TensorRT inference or publish failed: {error}")
         finally:
             self.inference_lock.release()
@@ -225,7 +225,7 @@ class LimoYoloDetector(Node):
 
     @staticmethod
     def image_message_to_bgr(message: Image) -> np.ndarray:
-        """Convert rgb8 or bgr8 ROS image bytes without cv_bridge/OpenCV."""
+        """cv_bridge 없이 rgb8 또는 bgr8 ROS 이미지를 BGR 배열로 변환한다."""
         if message.encoding not in {"rgb8", "bgr8"}:
             raise ValueError(
                 f"Unsupported image encoding '{message.encoding}'; expected rgb8 or bgr8"
@@ -242,7 +242,7 @@ class LimoYoloDetector(Node):
 
     @staticmethod
     def bgr_to_image_message(image: np.ndarray, source: Image) -> Image:
-        """Publish an annotated BGR NumPy image without cv_bridge/OpenCV."""
+        """바운딩 박스가 표시된 BGR 배열을 ROS 이미지 메시지로 변환한다."""
         message = Image()
         message.header = source.header
         message.height, message.width = image.shape[:2]

@@ -1,1 +1,1 @@
-"""LIMO YOLO11n ROS2 detector package."""
+"""LIMO YOLO11n ROS2 객체 인식 패키지."""
