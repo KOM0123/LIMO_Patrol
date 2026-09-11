@@ -10,6 +10,27 @@ TensorRT 엔진으로 객체를 인식합니다.
 탐지합니다. `pipe`(클래스 ID `4`)는 모델 안에는 남아 있지만, 오탐 방지를 위해
 탐지 결과와 바운딩 박스 영상에서 제외합니다.
 
+## 주행 중 오탐 억제
+
+한 프레임에서만 순간적으로 나온 결과는 바로 발행하지 않습니다. 같은 클래스가
+비슷한 위치에서 연속 3프레임 탐지될 때부터 `/yolo/detections`와
+`/yolo/annotated_image`에 표시합니다.
+
+- `confirmation_frames`: 탐지 확정에 필요한 연속 프레임 수(기본값 `3`)
+- `confirmation_iou`: 같은 위치로 판단할 바운딩 박스 IoU(기본값 `0.1`)
+- `class_ids`: 활성 클래스 ID(기본값 `[0, 1, 2, 3]`, `pipe` 제외)
+
+로봇의 이동 속도나 탐지 지연에 맞춰 실행 시 값을 변경할 수 있습니다.
+
+```bash
+ros2 run limo_yolo_detector yolo_detector --ros-args \
+  -p confirmation_frames:=3 \
+  -p confirmation_iou:=0.1
+```
+
+실제 물체가 늦게 표시되면 `confirmation_frames`를 `2`로 낮추고, 순간 오탐이
+남으면 `4`로 높여 테스트하세요.
+
 ## TensorRT 엔진 생성
 
 LIMO Jetson의 Conda `dl_env` 환경에서 FP16 TensorRT 엔진을 한 번 생성합니다.

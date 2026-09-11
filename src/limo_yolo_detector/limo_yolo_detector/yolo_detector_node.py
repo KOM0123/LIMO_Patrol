@@ -30,6 +30,8 @@ class LimoYoloDetector(Node):
         self.declare_parameter("imgsz", 640)
         self.declare_parameter("device", "0")
         self.declare_parameter("class_ids", [0, 1, 2, 3])
+        self.declare_parameter("confirmation_frames", 3)
+        self.declare_parameter("confirmation_iou", 0.1)
         self.declare_parameter("publish_annotated", True)
 
         self.inference_lock = threading.Lock()
@@ -40,6 +42,13 @@ class LimoYoloDetector(Node):
         self.class_ids = [
             int(class_id) for class_id in self.get_parameter("class_ids").value
         ]
+        self.confirmation_frames = max(
+            1, int(self.get_parameter("confirmation_frames").value)
+        )
+        self.confirmation_iou = float(
+            self.get_parameter("confirmation_iou").value
+        )
+        self.tracks = []
 
         image_topic = self.get_parameter("image_topic").value
         detections_topic = self.get_parameter("detections_topic").value
@@ -59,6 +68,10 @@ class LimoYoloDetector(Node):
         )
         self.get_logger().info(
             f"Enabled class IDs: {self.class_ids} (pipe/class 4 excluded)"
+        )
+        self.get_logger().info(
+            "Temporal confirmation: "
+            f"{self.confirmation_frames} frames, IoU >= {self.confirmation_iou:.2f}"
         )
 
     def image_callback(self, message: Image):
@@ -83,27 +96,34 @@ class LimoYoloDetector(Node):
                 verbose=False,
             )
             result = results[0]
-            detections = []
+            candidates = []
 
             if result.boxes is not None:
-                for box in result.boxes:
+                for box_index, box in enumerate(result.boxes):
                     x_min, y_min, x_max, y_max = [
                         float(value) for value in box.xyxy[0].cpu().tolist()
                     ]
                     class_id = int(box.cls[0].item())
-                    detections.append(
+                    candidates.append(
                         {
+                            "box_index": box_index,
                             "class_id": class_id,
-                            "class_name": str(result.names[class_id]),
-                            "confidence": round(float(box.conf[0].item()), 4),
-                            "bbox_xyxy": {
-                                "x_min": round(x_min, 2),
-                                "y_min": round(y_min, 2),
-                                "x_max": round(x_max, 2),
-                                "y_max": round(y_max, 2),
+                            "bbox": (x_min, y_min, x_max, y_max),
+                            "payload": {
+                                "class_id": class_id,
+                                "class_name": str(result.names[class_id]),
+                                "confidence": round(float(box.conf[0].item()), 4),
+                                "bbox_xyxy": {
+                                    "x_min": round(x_min, 2),
+                                    "y_min": round(y_min, 2),
+                                    "x_max": round(x_max, 2),
+                                    "y_max": round(y_max, 2),
+                                },
                             },
                         }
                     )
+
+            detections, confirmed_box_indices = self.confirm_detections(candidates)
 
             payload = {
                 "header": {
@@ -119,6 +139,11 @@ class LimoYoloDetector(Node):
             self.detections_publisher.publish(String(data=json.dumps(payload)))
 
             if self.publish_annotated:
+                if result.boxes is not None:
+                    if confirmed_box_indices:
+                        result.boxes = result.boxes[confirmed_box_indices]
+                    else:
+                        result.boxes = result.boxes[:0]
                 annotated = result.plot()
                 self.annotated_publisher.publish(
                     self.bgr_to_image_message(annotated, message)
@@ -127,6 +152,69 @@ class LimoYoloDetector(Node):
             self.get_logger().error(f"TensorRT inference or publish failed: {error}")
         finally:
             self.inference_lock.release()
+
+    def confirm_detections(self, candidates):
+        """Return detections that persist at a similar position across frames."""
+        current_tracks = []
+        used_track_indices = set()
+        confirmed_detections = []
+        confirmed_box_indices = []
+
+        for candidate in candidates:
+            best_track_index = None
+            best_iou = self.confirmation_iou
+
+            for track_index, track in enumerate(self.tracks):
+                if track_index in used_track_indices:
+                    continue
+                if track["class_id"] != candidate["class_id"]:
+                    continue
+
+                iou = self.bbox_iou(track["bbox"], candidate["bbox"])
+                if iou >= best_iou:
+                    best_iou = iou
+                    best_track_index = track_index
+
+            consecutive_frames = 1
+            if best_track_index is not None:
+                used_track_indices.add(best_track_index)
+                consecutive_frames = self.tracks[best_track_index]["count"] + 1
+
+            current_tracks.append(
+                {
+                    "class_id": candidate["class_id"],
+                    "bbox": candidate["bbox"],
+                    "count": consecutive_frames,
+                }
+            )
+
+            if consecutive_frames >= self.confirmation_frames:
+                confirmed_detections.append(candidate["payload"])
+                confirmed_box_indices.append(candidate["box_index"])
+
+        self.tracks = current_tracks
+        return confirmed_detections, confirmed_box_indices
+
+    @staticmethod
+    def bbox_iou(first, second):
+        """Calculate intersection over union for two xyxy bounding boxes."""
+        x_min = max(first[0], second[0])
+        y_min = max(first[1], second[1])
+        x_max = min(first[2], second[2])
+        y_max = min(first[3], second[3])
+
+        intersection_width = max(0.0, x_max - x_min)
+        intersection_height = max(0.0, y_max - y_min)
+        intersection = intersection_width * intersection_height
+
+        first_area = max(0.0, first[2] - first[0]) * max(
+            0.0, first[3] - first[1]
+        )
+        second_area = max(0.0, second[2] - second[0]) * max(
+            0.0, second[3] - second[1]
+        )
+        union = first_area + second_area - intersection
+        return intersection / union if union > 0.0 else 0.0
 
     @staticmethod
     def image_message_to_bgr(message: Image) -> np.ndarray:
