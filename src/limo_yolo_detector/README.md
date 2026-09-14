@@ -2,26 +2,27 @@
 
 Orbbec 카메라 토픽 `/camera/color/image_raw`를 구독하여 TensorRT 엔진으로 객체를 인식합니다.
 
+## 토픽
+
 - 탐지 결과(JSON): `/yolo/detections` (`std_msgs/msg/String`)
 - 바운딩 박스 영상: `/yolo/annotated_image` (`sensor_msgs/msg/Image`)
-- 인식 클래스: `bolt`, `box`, `nut`, `pallet` (ID `0, 1, 2, 3`)
 
-## 2026-09-14 작업 내역
+## 인식 클래스
 
-### 로봇에 적용한 변경
+`bolt`, `box`, `nut`, `pallet` (ID `0, 1, 2, 3`)
 
-- 4개 클래스 데이터셋으로 학습한 YOLOv8n 가중치(`best.pt`)를 LIMO에 배치했습니다.
-- Jetson의 `dl_env` 환경에서 FP16 TensorRT 엔진(`best.engine`)을 생성했습니다.
-- 카메라 토픽과 YOLO 노드를 실행해 `/yolo/detections`, `/yolo/annotated_image` 발행을 확인했습니다.
-- 순간 오탐을 줄이기 위해 동일 객체가 연속 3프레임 확인될 때만 결과를 발행하도록 설정했습니다.
-- rqt 바운딩 박스 표시 기준을 신뢰도 `0.60` 이상으로 변경했고, 노드 기본값도 `0.60`으로 적용했습니다.
+## 파라미터
 
-### Git 브랜치에 반영한 내용
+| 파라미터 | 기본값 | 설명 |
+|---|---|---|
+| `confidence` | `0.60` | 탐지 신뢰도 임계값 |
+| `confirmation_frames` | `3` | 순간 오탐 억제 — 동일 객체가 연속으로 확인되어야 하는 프레임 수 |
 
-- 브랜치: `feature/limo-yolo-v3`
-- YOLO 탐지 노드의 기본 신뢰도: `0.25` → `0.60`
-- 현재 적용 모델 기준으로 YOLOv8n 및 4개 클래스 정보를 문서화했습니다.
-- `main` 브랜치는 수정하지 않았습니다.
+한 프레임에서만 순간적으로 나온 결과는 바로 발행하지 않고, 같은 객체가 연속 `confirmation_frames` 프레임 동안 확인될 때만 `/yolo/detections`와 `/yolo/annotated_image`에 표시합니다.
+
+## 모델
+
+4개 클래스 데이터셋으로 학습한 YOLOv8n 가중치(`best.pt`)를 사용합니다.
 
 > `best.pt`와 `best.engine`은 용량 및 Jetson/TensorRT 환경 의존성 때문에 Git에 포함하지 않습니다. 각 대상 LIMO에서 모델을 배치하고 엔진을 생성해야 합니다.
 
