@@ -1,13 +1,24 @@
-"""Aligned, rectified depth localization with acquisition-time TF.
+"""Aligned depth localization with acquisition-time TF.
 
 Box localization does not fabricate the unavailable liquid segmentation mask.
+
+Sampled pixels are undistorted with the camera's own K/D before the pinhole
+backprojection in localizer_core.localize() (which assumes ideal,
+distortion-free pixel coordinates). This means a raw lens with real
+distortion (the common case - see docs/34's rectification investigation)
+works directly off /camera/color/camera_info's reported model, with no
+separate image_proc rectification node required. A camera_info that
+already reports zero distortion (e.g. one republished by such a pipeline
+anyway) skips the undistort step as a no-op.
 """
 
 import copy
 import math
 import time
 
+import cv2
 from cv_bridge import CvBridge
+import numpy as np
 import rclpy
 from rclpy.node import Node
 from rclpy.qos import qos_profile_sensor_data
@@ -71,11 +82,17 @@ class DetectionLocalizer(Node):
                                  self.on_detections, 10)
 
     def project(self, detection, depth, info, header):
-        """Reject unrectified geometry and query TF at the image timestamp."""
-        if (depth.width != info.width or depth.height != info.height
-                or info.distortion_model not in ('', 'plumb_bob')
-                or any(not math.isfinite(v) or abs(v) > 1e-8 for v in info.d)):
-            raise ValueError('RECTIFIED_CALIBRATION_REQUIRED')
+        """Undistort sampled pixels per info's own model, then query TF."""
+        if depth.width != info.width or depth.height != info.height:
+            raise ValueError('DEPTH_CALIBRATION_SIZE_MISMATCH')
+        d = list(info.d)
+        expected_len = {'': 0, 'plumb_bob': 5, 'rational_polynomial': 8}
+        if info.distortion_model not in expected_len:
+            raise ValueError('UNSUPPORTED_DISTORTION_MODEL')
+        if len(d) != expected_len[info.distortion_model]:
+            raise ValueError('DISTORTION_COEFFICIENT_COUNT_MISMATCH')
+        if not all(math.isfinite(v) for v in d):
+            raise ValueError('INVALID_DISTORTION_COEFFICIENTS')
         if depth.encoding not in ('16UC1', '32FC1'):
             raise ValueError('UNSUPPORTED_DEPTH_ENCODING')
         pixels = self.bridge.imgmsg_to_cv2(depth, 'passthrough')
@@ -91,16 +108,30 @@ class DetectionLocalizer(Node):
         y0, y1 = max(0, math.floor(cy - box.size_y / 2)), min(
             depth.height, math.ceil(cy + box.size_y / 2))
         scale = 0.001 if depth.encoding == '16UC1' else 1.0
-        samples = [(u, v, float(pixels[v, u]) * scale)
-                   for v in range(y0, y1, self.stride)
-                   for u in range(x0, x1, self.stride)]
-        if not samples:
+        raw_pixels = [(u, v) for v in range(y0, y1, self.stride)
+                     for u in range(x0, x1, self.stride)]
+        if not raw_pixels:
             raise ValueError('EMPTY_ROI')
+        depths = [float(pixels[v, u]) * scale for u, v in raw_pixels]
+        fx, fy, px, py = (float(info.k[0]), float(info.k[4]),
+                          float(info.k[2]), float(info.k[5]))
+        if not any(d):
+            # Already-rectified geometry (or a genuinely distortion-free
+            # lens) - the raw pixel coordinates need no correction.
+            corrected = raw_pixels
+        else:
+            k_matrix = np.array([[fx, 0., px], [0., fy, py], [0., 0., 1.]])
+            src = np.array(raw_pixels, dtype=np.float64).reshape(-1, 1, 2)
+            # Undistort, then reproject through the SAME K so the pinhole
+            # backprojection below can keep using fx/fy/cx/cy unchanged.
+            undistorted = cv2.undistortPoints(
+                src, k_matrix, np.array(d, dtype=np.float64), P=k_matrix)
+            corrected = [tuple(point) for point in undistorted.reshape(-1, 2)]
+        samples = [(u, v, depth) for (u, v), depth in zip(corrected, depths)]
         tf = self.tf.lookup_transform(
             'map', header.frame_id, Time.from_msg(header.stamp)).transform
         return localize(
-            samples, fx=float(info.k[0]), fy=float(info.k[4]),
-            cx=float(info.k[2]), cy=float(info.k[5]),
+            samples, fx=fx, fy=fy, cx=px, cy=py,
             transform=Transform(
                 (tf.translation.x, tf.translation.y, tf.translation.z),
                 (tf.rotation.x, tf.rotation.y, tf.rotation.z, tf.rotation.w)),
