@@ -2,23 +2,26 @@
 <package format="3">
   <name>unity_ui</name>
   <version>0.1.0</version>
-  <description>Robot and monitoring user interface package scaffold.</description>
-  <maintainer email="team-unity@example.invalid">Team Unity</maintainer>
-  <!-- Replace these metadata placeholders before distributing the package. -->
-  <license>TODO</license>
+  <description>Web operator UI and ROS2 bridge for the Team Unity LIMO patrol robot.</description>
+  <maintainer email="team-unity@example.com">Team Unity</maintainer>
+  <license>Apache-2.0</license>
+
   <buildtool_depend>ament_python</buildtool_depend>
-  <exec_depend>unity_event</exec_depend>
+
+  <exec_depend>ament_index_python</exec_depend>
+  <exec_depend>geometry_msgs</exec_depend>
+  <exec_depend>limo_msgs</exec_depend>
+  <exec_depend>nav2_msgs</exec_depend>
+  <exec_depend>nav_msgs</exec_depend>
   <exec_depend>rclpy</exec_depend>
-  <exec_depend>unity_interfaces</exec_depend>
-  <test_depend>ament_index_python</test_depend>
+  <exec_depend>sensor_msgs</exec_depend>
+  <exec_depend>tf2_ros</exec_depend>
+  <exec_depend>python3-yaml</exec_depend>
+
+  <test_depend>ament_flake8</test_depend>
+  <test_depend>ament_pep257</test_depend>
   <test_depend>python3-pytest</test_depend>
-  <test_depend>python3-yaml</test_depend>
-  <test_depend>unity_interfaces</test_depend>
-  <test_depend>rosidl_runtime_py</test_depend>
-  <test_depend>geometry_msgs</test_depend>
-  <test_depend>sensor_msgs</test_depend>
-  <test_depend>nav_msgs</test_depend>
-  <test_depend>diagnostic_msgs</test_depend>
+
   <export>
     <build_type>ament_python</build_type>
   </export>
