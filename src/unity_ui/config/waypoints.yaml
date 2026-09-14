@@ -1,0 +1,28 @@
+# LIMO Nav2 waypoint catalog
+# 좌표를 측정한 뒤 x, y, theta 값을 숫자로 바꾸세요.
+# theta 단위는 degree가 아니라 radian이며, 모든 좌표는 map frame 기준입니다.
+
+schema_version: 1
+frame_id: map
+
+waypoints:
+  1: {name: "Waypoint 01", x: 9.750957, y: 2.789413, theta: 1.599446}
+  2: {name: "Waypoint 02", x: 10.955272730, y: 3.485563835, theta: 0.031116055}
+  3: {name: "Waypoint 03", x: 12.182657598, y: 2.225002748, theta: -1.488281473}
+  4: {name: "Waypoint 04", x: 12.262834385, y: 0.898796985, theta: 3.095941667}
+  5: {name: "Waypoint 05", x: 1.049885789, y: -0.156591055, theta: 0.106208394}
+  6: {name: "Waypoint 06", x: null, y: null, theta: null}
+  7: {name: "Waypoint 07", x: null, y: null, theta: null}
+  8: {name: "Waypoint 08", x: null, y: null, theta: null}
+  9: {name: "Waypoint 09", x: null, y: null, theta: null}
+  10: {name: "Waypoint 10", x: null, y: null, theta: null}
+  11: {name: "Waypoint 11", x: null, y: null, theta: null}
+  12: {name: "Waypoint 12", x: null, y: null, theta: null}
+  13: {name: "Waypoint 13", x: null, y: null, theta: null}
+  14: {name: "Waypoint 14", x: null, y: null, theta: null}
+  15: {name: "Waypoint 15", x: null, y: null, theta: null}
+  16: {name: "Waypoint 16", x: null, y: null, theta: null}
+  17: {name: "Waypoint 17", x: null, y: null, theta: null}
+  18: {name: "Waypoint 18", x: null, y: null, theta: null}
+  19: {name: "Waypoint 19", x: null, y: null, theta: null}
+  20: {name: "Waypoint 20", x: null, y: null, theta: null}

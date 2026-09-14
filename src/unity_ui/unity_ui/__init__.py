@@ -1,3 +1,1 @@
-"""Package scaffold; runtime nodes are not implemented."""
-
-__version__ = '0.1.0'
+"""ROS2 package entry points for the Unity operator UI."""

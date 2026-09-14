@@ -1,0 +1,27 @@
+# LIMO patrol trajectory catalog
+# waypoints에는 waypoints.yaml에 좌표를 입력한 ID만 순서대로 적으세요.
+# loop: true이면 마지막 지점 도착 후 첫 지점부터 계속 순찰합니다.
+
+schema_version: 1
+frame_id: map
+
+trajectories:
+  1:
+    name: "Trajectory 01"
+    loop: true
+    waypoints: []
+
+  2:
+    name: "Trajectory 02"
+    loop: true
+    waypoints: []
+
+  3:
+    name: "Trajectory 03"
+    loop: true
+    waypoints: []
+
+  4:
+    name: "Trajectory 04"
+    loop: true
+    waypoints: []
