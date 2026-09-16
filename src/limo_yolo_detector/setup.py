@@ -15,6 +15,6 @@ setup(
     zip_safe=True,
     maintainer="wego",
     maintainer_email="wego@example.com",
-    description="YOLOv8n TensorRT detector for the LIMO Orbbec camera.",
+    description="YOLO11n TensorRT detector for the LIMO Orbbec camera.",
     license="Apache-2.0",
 )

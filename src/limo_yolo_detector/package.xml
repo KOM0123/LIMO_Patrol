@@ -2,7 +2,7 @@
 <package format="3">
   <name>limo_yolo_detector</name>
   <version>0.1.0</version>
-  <description>YOLOv8n TensorRT detector for the LIMO Orbbec camera.</description>
+  <description>YOLO11n TensorRT detector for the LIMO Orbbec camera.</description>
   <maintainer email="wego@example.com">wego</maintainer>
   <license>Apache-2.0</license>
 
