@@ -40,8 +40,6 @@ ros2 launch orbbec_camera dabai.launch.py
 **2) YOLO 탐지 노드 실행**
 
 ```bash
-source /home/wego/miniconda3/etc/profile.d/conda.sh
-conda activate dl_env
 source /opt/ros/humble/setup.bash
 source /home/wego/ros2_ws/install/setup.bash
 ros2 run limo_yolo_detector yolo_detector
