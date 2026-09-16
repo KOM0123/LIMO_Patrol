@@ -19,7 +19,8 @@ def dashboard_data_files():
         relative = path.relative_to(ROOT)
         if (not path.is_file() or relative.parts[0] in excluded_roots
                 or path.name in excluded_files
-                or relative.as_posix() == 'config/credentials.json'):
+                or relative.as_posix() == 'config/credentials.json'
+                or path.name.endswith('initial-login.txt')):
             continue
         destination = str(Path('share') / PACKAGE_NAME / 'dashboard' / relative.parent)
         grouped.setdefault(destination, []).append(str(relative))

@@ -1,11 +1,13 @@
 """Integration launch for every currently-implemented Unity node.
 
-This launches all 12 implemented nodes (see
-config/system_skeleton.yaml - the 3 still-planned nodes, the two GUI
-front ends and unity_liquid_segmenter, are not launchable executables and
-are not listed here) with one shared parameter file. It deliberately does
-NOT skip any implemented safety node, and does NOT connect vendor driving
-around a missing one - see README.md.
+This launches every implemented node in config/system_skeleton.yaml
+(unity_liquid_segmenter is still planned and not listed) with one shared
+parameter file, including limo_yolo_detector - its own registered
+executable is a bash wrapper that activates a conda env before exec'ing
+the real node, but `ros2 run`/launch's Node action installs and invokes
+it the same way as any console_scripts entry, so no special-casing is
+needed here. It deliberately does NOT skip any implemented safety node,
+and does NOT connect vendor driving around a missing one - see README.md.
 
 The packaged config/unity_system_parameters.template.yaml is intentionally
 incomplete: every real-world value nobody has confirmed yet (stop
@@ -48,7 +50,8 @@ NODES = (
     ('unity_vision', 'unity_detection_confirmer'),
     ('unity_vision', 'unity_object_detector'),
     ('unity_audio', 'unity_audio_notifier'),
-    ('unity_ui', 'unity_ui_bridge'),
+    ('unity_ui', 'unity_ui'),
+    ('limo_yolo_detector', 'yolo_detector'),
 )
 
 

@@ -72,7 +72,7 @@ class EventManager(Node):
             EventResponseState, '/unity/event_response/state', 10)
         self.audio_pub = self.create_publisher(AudioEvent, '/unity/audio/event', 10)
         self.restore_flows()
-        self.clients = {owner: self.create_client(ExecuteEventStep, endpoint)
+        self._event_clients = {owner: self.create_client(ExecuteEventStep, endpoint)
                         for owner, endpoint in (
                             ('unity_safety_supervisor', '/unity/safety/execute_event_step'),
                             ('unity_navigation_adapter', '/unity/navigation/execute_event_step'),
@@ -201,11 +201,15 @@ class EventManager(Node):
         request.location.header.frame_id = 'map'
         set_message_fields(request.location.point, source['map_position'])
         request.location_valid = source['location_valid']
+        # Only meaningful to REGISTER_KEEPOUT; unity_navigation_adapter
+        # ignores it for every other step. 0.0 (unavailable) falls back to
+        # its own configured default radius.
+        request.zone_radius_m = float(source.get('extent_radius_m', 0.0))
         flow['request'] = request
         if step.owner == 'unity_event_manager':
             self.local_step(flow)
         else:
-            client = self.clients[step.owner]
+            client = self._event_clients[step.owner]
             if not client.service_is_ready():
                 sequence.state, sequence.reason = 'BLOCKED', 'OWNER_UNAVAILABLE'
                 return

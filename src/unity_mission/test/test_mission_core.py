@@ -166,6 +166,27 @@ def test_start_rejects_unknown_trajectory(model):
     assert not result.accepted and result.result_code == 'UNKNOWN_TRAJECTORY'
 
 
+def test_start_single_waypoint_sends_one_goal_and_returns_ready(model):
+    model.observe_system_ready(True, now=0.0)
+    result = model.accept_command(
+        'START', trajectory_id='waypoint:wp_02', now=1.0)
+    assert result.accepted and result.result_code == 'STARTED'
+    assert model.state.trajectory_id == 'waypoint:wp_02'
+    assert model.pending_goal == Goal(
+        'wp_02', {'x': 2.0, 'y': 0.0, 'yaw': 0.0})
+    model.goal_succeeded(now=2.0)
+    assert model.state.state == 'READY'
+    assert model.state.trajectory_id == ''
+    assert model.pending_goal is None
+
+
+def test_start_rejects_unknown_single_waypoint(model):
+    model.observe_system_ready(True, now=0.0)
+    result = model.accept_command(
+        'START', trajectory_id='waypoint:ghost', now=1.0)
+    assert not result.accepted and result.result_code == 'UNKNOWN_WAYPOINT'
+
+
 def test_start_rejects_low_battery(model):
     model.observe_system_ready(True, now=0.0)
     model.observe_battery(20.0, now=0.5)

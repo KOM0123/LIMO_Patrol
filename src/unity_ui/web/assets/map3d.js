@@ -14,6 +14,15 @@
   const closeKeepoutButton = document.querySelector('#closeKeepoutEditor');
   const keepoutGuide = document.querySelector('#keepoutGuide');
   const keepoutCountLabel = document.querySelector('#keepoutCount');
+  const keepoutRadiusValue = document.querySelector('#keepoutRadiusValue');
+  const keepoutRadiusDown = document.querySelector('#keepoutRadiusDown');
+  const keepoutRadiusUp = document.querySelector('#keepoutRadiusUp');
+  const KEEPOUT_RADIUS_MIN=0.2,KEEPOUT_RADIUS_MAX=2.0;
+  let keepoutRadius=0.5;
+  function renderKeepoutRadius(){if(keepoutRadiusValue)keepoutRadiusValue.textContent=keepoutRadius.toFixed(1)}
+  keepoutRadiusDown?.addEventListener('click',()=>{keepoutRadius=Math.max(KEEPOUT_RADIUS_MIN,Math.round((keepoutRadius-0.1)*10)/10);renderKeepoutRadius()});
+  keepoutRadiusUp?.addEventListener('click',()=>{keepoutRadius=Math.min(KEEPOUT_RADIUS_MAX,Math.round((keepoutRadius+0.1)*10)/10);renderKeepoutRadius()});
+  renderKeepoutRadius();
   const miniMapTitle = document.querySelector('#miniMapTitle');
   const calibrationPanel = document.querySelector('#mapCalibration');
   const calibrationGuide = document.querySelector('#calibrationGuide');
@@ -68,7 +77,9 @@
 
   let mapBuffer = null, mapCount = 0, robotVisible = false;
   const scanBuffer = gl.createBuffer(), dynamicObstacleBuffer = gl.createBuffer(), keepoutBuffer = gl.createBuffer();
+  const waypointBuffer = gl.createBuffer(), routeBuffer = gl.createBuffer();
   let scanCount = 0, dynamicObstacleCount = 0, keepoutCount = 0, keepoutFillCount = 0;
+  let waypointCount = 0, routeCount = 0, missionCatalog = null, selectedMissionTarget = '';
   let currentPose = null;
   let localizationPending = false, calibrationPoint = null, calibrationMode = false, cameraBasis = null;
   let mapData = null, mapBounds = null, miniBackground = null, miniZoom = 1;
@@ -79,11 +90,11 @@
   let keepoutFilterConnected = false;
   let liveMapReady = false;
   const miniMapImage = new Image();
-  let miniBounds = {minX:-7.35893,maxX:-7.35893+718*.05,minY:-10.3468,maxY:-10.3468+504*.05};
+  let miniBounds = {minX:-13.7796,maxX:-13.7796+516*.05,minY:-22.9705,maxY:-22.9705+746*.05};
   const robotBuffer = gl.createBuffer();
   if(calibrateButton){calibrateButton.disabled=true;calibrateButton.title='ROS /map 수신 후 사용할 수 있습니다'}
-  const camera = {target: [11.5, 2.4, .5], distance: 37, azimuth: -1.55, elevation: .88};
-  const initialCamera = JSON.stringify(camera);
+  const camera = {target: [-.88, -4.32, .5], distance: 48, azimuth: -1.55, elevation: .88};
+  let initialCamera = JSON.stringify(camera);
   function perspective(fov, aspect, near, far) {
     const f=1/Math.tan(fov/2),nf=1/(near-far);
     return new Float32Array([f/aspect,0,0,0,0,f,0,0,0,0,(far+near)*nf,-1,0,0,2*far*near*nf,0]);
@@ -120,6 +131,8 @@
     gl.uniformMatrix4fv(locations.projection,false,perspective(.82,canvas.width/canvas.height,.05,500));
     gl.uniformMatrix4fv(locations.view,false,lookAt(eye,camera.target,[0,0,1]));
     if(mapBuffer){bind(mapBuffer);gl.uniform1f(locations.pointSize,Math.max(1,(devicePixelRatio||1)));gl.uniform1i(locations.roundPoint,0);gl.drawArrays(gl.POINTS,0,mapCount)}
+    if(routeCount){bind(routeBuffer);gl.uniform1f(locations.pointSize,2);gl.uniform1i(locations.roundPoint,0);gl.lineWidth(2);gl.drawArrays(gl.LINES,0,routeCount)}
+    if(waypointCount){bind(waypointBuffer);gl.uniform1f(locations.pointSize,9*(devicePixelRatio||1));gl.uniform1i(locations.roundPoint,1);gl.drawArrays(gl.POINTS,0,waypointCount)}
     if(scanCount){bind(scanBuffer);gl.uniform1f(locations.pointSize,4*(devicePixelRatio||1));gl.uniform1i(locations.roundPoint,1);gl.drawArrays(gl.POINTS,0,scanCount)}
     if(dynamicObstacleCount){bind(dynamicObstacleBuffer);gl.uniform1f(locations.pointSize,8*(devicePixelRatio||1));gl.uniform1i(locations.roundPoint,1);gl.drawArrays(gl.POINTS,0,dynamicObstacleCount)}
     if(keepoutCount){bind(keepoutBuffer);gl.uniform1i(locations.roundPoint,0);gl.drawArrays(gl.TRIANGLES,0,keepoutFillCount);gl.lineWidth(3);gl.drawArrays(gl.LINES,keepoutFillCount,keepoutCount-keepoutFillCount)}
@@ -140,11 +153,35 @@
     gl.bindBuffer(gl.ARRAY_BUFFER,buffer);gl.bufferData(gl.ARRAY_BUFFER,new Uint8Array(bytes),gl.DYNAMIC_DRAW);
     return valid.length;
   }
+  function uploadVertices(buffer,vertices){
+    const bytes=new ArrayBuffer(vertices.length*16),view=new DataView(bytes);
+    vertices.forEach((v,index)=>{const offset=index*16;view.setFloat32(offset,v[0],true);view.setFloat32(offset+4,v[1],true);view.setFloat32(offset+8,v[2],true);view.setUint8(offset+12,v[3]);view.setUint8(offset+13,v[4]);view.setUint8(offset+14,v[5]);view.setUint8(offset+15,v[6])});
+    gl.bindBuffer(gl.ARRAY_BUFFER,buffer);gl.bufferData(gl.ARRAY_BUFFER,new Uint8Array(bytes),gl.DYNAMIC_DRAW);
+  }
+  function routeColor(name,alpha=220){return name==='내부순찰'?[114,244,204,alpha]:name==='외부순찰'?[126,171,255,alpha]:[255,180,92,alpha]}
+  function selectedWaypointId(){return selectedMissionTarget.startsWith('waypoint:')?selectedMissionTarget.slice('waypoint:'.length):''}
+  function displayedRoutes(){
+    const routes=missionCatalog?.routes||{};
+    if(selectedMissionTarget&&routes[selectedMissionTarget])return [[selectedMissionTarget,routes[selectedMissionTarget]]];
+    return Object.entries(routes);
+  }
+  function updateMissionLayers(){
+    const waypoints=missionCatalog?.waypoints||{},selectedWaypoint=selectedWaypointId(),routeVertices=[];
+    for(const [name,ids] of displayedRoutes()){
+      const color=routeColor(name,selectedMissionTarget?255:180),z=selectedMissionTarget ? .06 : .045;
+      for(let index=1;index<ids.length;index++){const a=waypoints[ids[index-1]],b=waypoints[ids[index]];if(!a||!b)continue;routeVertices.push([a.x,a.y,z,...color],[b.x,b.y,z,...color])}
+    }
+    const waypointVertices=[];
+    for(const [id,point] of Object.entries(waypoints)){if(!Number.isFinite(point?.x)||!Number.isFinite(point?.y))continue;const selected=id===selectedWaypoint||(selectedMissionTarget&&missionCatalog?.routes?.[selectedMissionTarget]?.includes(id));const color=selected?[255,180,92,255]:[114,244,204,210];waypointVertices.push([point.x,point.y,.10,...color])}
+    uploadVertices(routeBuffer,routeVertices);routeCount=routeVertices.length;
+    uploadVertices(waypointBuffer,waypointVertices);waypointCount=waypointVertices.length;
+  }
+  function zoneSizeM(zone){return (Number(zone.radius_m)*2)||Number(zone.size_m)||.4}
   function updateKeepoutLayer(zones){
     const valid=Array.isArray(zones)?zones.filter(zone=>Number.isFinite(zone?.center_x)&&Number.isFinite(zone?.center_y)):[];
-    const signature=JSON.stringify(valid.map(zone=>[zone.id,zone.center_x,zone.center_y,zone.size_m]));if(signature===keepoutSignature)return;keepoutSignature=signature;
+    const signature=JSON.stringify(valid.map(zone=>[zone.id,zone.center_x,zone.center_y,zoneSizeM(zone)]));if(signature===keepoutSignature)return;keepoutSignature=signature;
     const fills=[],lines=[],z=.075;
-    for(const zone of valid){const half=(Number(zone.size_m)||.4)/2,x=zone.center_x,y=zone.center_y,a=[x-half,y-half,z],b=[x+half,y-half,z],c=[x+half,y+half,z],d=[x-half,y+half,z];fills.push([...a,255,196,48,150],[...b,255,196,48,150],[...c,255,196,48,150],[...a,255,196,48,150],[...c,255,196,48,150],[...d,255,196,48,150]);lines.push([...a,255,63,82,255],[...b,255,63,82,255],[...b,255,63,82,255],[...c,255,63,82,255],[...c,255,63,82,255],[...d,255,63,82,255],[...d,255,63,82,255],[...a,255,63,82,255])}
+    for(const zone of valid){const half=zoneSizeM(zone)/2,x=zone.center_x,y=zone.center_y,a=[x-half,y-half,z],b=[x+half,y-half,z],c=[x+half,y+half,z],d=[x-half,y+half,z];fills.push([...a,255,196,48,150],[...b,255,196,48,150],[...c,255,196,48,150],[...a,255,196,48,150],[...c,255,196,48,150],[...d,255,196,48,150]);lines.push([...a,255,63,82,255],[...b,255,63,82,255],[...b,255,63,82,255],[...c,255,63,82,255],[...c,255,63,82,255],[...d,255,63,82,255],[...d,255,63,82,255],[...a,255,63,82,255])}
     const vertices=[...fills,...lines],bytes=new ArrayBuffer(vertices.length*16),view=new DataView(bytes);vertices.forEach((v,i)=>{const o=i*16;view.setFloat32(o,v[0],true);view.setFloat32(o+4,v[1],true);view.setFloat32(o+8,v[2],true);view.setUint8(o+12,v[3]);view.setUint8(o+13,v[4]);view.setUint8(o+14,v[5]);view.setUint8(o+15,v[6])});gl.bindBuffer(gl.ARRAY_BUFFER,keepoutBuffer);gl.bufferData(gl.ARRAY_BUFFER,new Uint8Array(bytes),gl.DYNAMIC_DRAW);keepoutFillCount=fills.length;keepoutCount=vertices.length
   }
   function showCurrentRobot(){if(currentPose)setRobot(currentPose.x,currentPose.y,currentPose.yaw)}
@@ -181,16 +218,19 @@
     if(!miniContext||!miniBackground)return;
     miniContext.clearRect(0,0,miniCanvas.width,miniCanvas.height);miniContext.drawImage(miniBackground,0,0);
     const transform=miniTransform(),dpr=Math.min(devicePixelRatio||1,2);
+    const catalogWaypoints=missionCatalog?.waypoints||{},selectedWaypoint=selectedWaypointId();
+    for(const [name,ids] of displayedRoutes()){const color=routeColor(name,selectedMissionTarget?1:.62);miniContext.save();miniContext.strokeStyle=`rgba(${color[0]},${color[1]},${color[2]},${color[3]})`;miniContext.lineWidth=(selectedMissionTarget?2.8:1.7)*dpr;miniContext.beginPath();let started=false;for(const id of ids){const point=catalogWaypoints[id];if(!point)continue;const [sx,sy]=transform.toScreen(point.x,point.y);if(!started){miniContext.moveTo(sx,sy);started=true}else miniContext.lineTo(sx,sy)}miniContext.stroke();miniContext.restore()}
+    for(const [id,point] of Object.entries(catalogWaypoints)){const [sx,sy]=transform.toScreen(point.x,point.y),selected=id===selectedWaypoint||(selectedMissionTarget&&missionCatalog?.routes?.[selectedMissionTarget]?.includes(id));miniContext.save();miniContext.fillStyle=selected?'#ffb45c':'#72f4cc';miniContext.strokeStyle='rgba(2,10,12,.9)';miniContext.lineWidth=1.5*dpr;miniContext.beginPath();miniContext.arc(sx,sy,(selected?3.6:2.5)*dpr,0,Math.PI*2);miniContext.fill();miniContext.stroke();if(selected||miniZoom>=2.2){miniContext.font=`700 ${Math.max(8,8*dpr)}px sans-serif`;miniContext.textAlign='left';miniContext.textBaseline='bottom';miniContext.fillStyle=selected?'#fff1df':'#dffcf3';miniContext.fillText(id,sx+5*dpr,sy-3*dpr)}miniContext.restore()}
     if(latestScanPoints.length){miniContext.save();miniContext.fillStyle='rgba(255,180,92,.9)';for(const point of latestScanPoints){const [sx,sy]=transform.toScreen(point[0],point[1]);if(sx>=0&&sy>=0&&sx<=miniCanvas.width&&sy<=miniCanvas.height)miniContext.fillRect(sx-1.2*dpr,sy-1.2*dpr,2.4*dpr,2.4*dpr)}miniContext.restore()}
     if(dynamicObstaclePoints.length){miniContext.save();miniContext.fillStyle='rgba(255,76,92,.95)';miniContext.shadowColor='rgba(255,76,92,.8)';miniContext.shadowBlur=4*dpr;for(const point of dynamicObstaclePoints){const [sx,sy]=transform.toScreen(point[0],point[1]);if(sx>=0&&sy>=0&&sx<=miniCanvas.width&&sy<=miniCanvas.height){miniContext.beginPath();miniContext.arc(sx,sy,2.3*dpr,0,Math.PI*2);miniContext.fill()}}miniContext.restore()}
-    for(const [index,zone] of keepoutZones.entries()){if(!Number.isFinite(zone.center_x)||!Number.isFinite(zone.center_y))continue;const half=(Number(zone.size_m)||.4)/2,[left,top]=transform.toScreen(zone.center_x-half,zone.center_y+half),[right,bottom]=transform.toScreen(zone.center_x+half,zone.center_y-half),width=right-left,height=bottom-top;miniContext.save();miniContext.fillStyle='rgba(255,196,48,.58)';miniContext.fillRect(left,top,width,height);miniContext.strokeStyle='#ff3f52';miniContext.lineWidth=3*dpr;miniContext.shadowColor='rgba(255,63,82,.75)';miniContext.shadowBlur=7*dpr;miniContext.strokeRect(left,top,width,height);miniContext.shadowBlur=0;miniContext.fillStyle='#fff7cf';miniContext.font=`700 ${Math.max(10,10*dpr)}px sans-serif`;miniContext.textAlign='center';miniContext.textBaseline='middle';miniContext.fillText(String(index+1),left+width/2,top+height/2);miniContext.restore()}
+    for(const [index,zone] of keepoutZones.entries()){if(!Number.isFinite(zone.center_x)||!Number.isFinite(zone.center_y))continue;const half=zoneSizeM(zone)/2,[left,top]=transform.toScreen(zone.center_x-half,zone.center_y+half),[right,bottom]=transform.toScreen(zone.center_x+half,zone.center_y-half),width=right-left,height=bottom-top;miniContext.save();miniContext.fillStyle='rgba(255,196,48,.58)';miniContext.fillRect(left,top,width,height);miniContext.strokeStyle='#ff3f52';miniContext.lineWidth=3*dpr;miniContext.shadowColor='rgba(255,63,82,.75)';miniContext.shadowBlur=7*dpr;miniContext.strokeRect(left,top,width,height);miniContext.shadowBlur=0;miniContext.fillStyle='#fff7cf';miniContext.font=`700 ${Math.max(10,10*dpr)}px sans-serif`;miniContext.textAlign='center';miniContext.textBaseline='middle';miniContext.fillText(String(index+1),left+width/2,top+height/2);miniContext.restore()}
     if(keepoutEditing&&keepoutMode==='add'&&keepoutHoverPoint){const half=.2,[left,top]=transform.toScreen(keepoutHoverPoint.x-half,keepoutHoverPoint.y+half),[right,bottom]=transform.toScreen(keepoutHoverPoint.x+half,keepoutHoverPoint.y-half);miniContext.save();miniContext.fillStyle='rgba(114,244,204,.16)';miniContext.fillRect(left,top,right-left,bottom-top);miniContext.setLineDash([6*dpr,4*dpr]);miniContext.strokeStyle='#72f4cc';miniContext.lineWidth=2*dpr;miniContext.strokeRect(left,top,right-left,bottom-top);miniContext.restore()}
     let pose=null;if(calibrationMode&&calibrationPoint)pose={x:calibrationPoint.x,y:calibrationPoint.y,yaw:headingRadians()};else if(currentPose)pose=currentPose;if(!pose)return;
     const [x,y]=transform.toScreen(pose.x,pose.y),length=15*dpr;miniContext.save();miniContext.translate(x,y);miniContext.rotate(-pose.yaw);miniContext.shadowColor='rgba(114,244,204,.9)';miniContext.shadowBlur=9*dpr;miniContext.fillStyle='#72f4cc';miniContext.beginPath();miniContext.moveTo(length,0);miniContext.lineTo(-length*.55,length*.55);miniContext.lineTo(-length*.25,0);miniContext.lineTo(-length*.55,-length*.55);miniContext.closePath();miniContext.fill();miniContext.restore()}
   function selectCalibrationPoint(point){if(!point)return;calibrationPoint=point;setRobot(point.x,point.y,headingRadians());if(calibrationGuide)calibrationGuide.textContent='방향을 맞춘 뒤 로컬라이제이션 적용을 누르세요.';if(miniMapHint)miniMapHint.textContent='선택한 초기 위치가 2D·3D 지도에 표시됩니다';if(applyCalibrationButton)applyCalibrationButton.disabled=false}
   function applyKeepoutState(state){
     keepoutZones=Array.isArray(state?.zones)?state.zones:[];updateKeepoutLayer(keepoutZones);
-    keepoutFilterConnected=Boolean(state?.filter_subscribers>0&&state?.mask_subscribers>0);
+    keepoutFilterConnected=Boolean(state?.available);
     if(keepoutCountLabel)keepoutCountLabel.textContent=String(keepoutZones.length);
     if(keepoutDeleteButton)keepoutDeleteButton.disabled=keepoutZones.length===0;
     if(keepoutButton){keepoutButton.classList.toggle('active',keepoutZones.length>0);keepoutButton.querySelector('b').textContent=`이동 금지 구역 관리${keepoutZones.length?` · ${keepoutZones.length}`:''}`}
@@ -198,7 +238,7 @@
   function setKeepoutMode(mode){
     keepoutMode=mode;keepoutHoverPoint=null;
     keepoutAddButton?.classList.toggle('active',mode==='add');keepoutDeleteButton?.classList.toggle('active',mode==='delete');
-    if(keepoutGuide)keepoutGuide.textContent=(mode==='add'?'추가할 위치를 2D 지도에서 선택하세요.':'삭제할 금지 구역을 2D 지도에서 선택하세요.')+(keepoutFilterConnected?'':' · Nav2 필터 미연결: 현재는 UI에만 저장됩니다.');
+    if(keepoutGuide)keepoutGuide.textContent=(mode==='add'?'추가할 위치를 2D 지도에서 선택하세요.':'삭제할 금지 구역을 2D 지도에서 선택하세요.')+(keepoutFilterConnected?'':' · navigation 미연결: 등록/삭제가 실패할 수 있습니다.');
     if(miniMapHint)miniMapHint.textContent=mode==='add'?'클릭: 40×40cm 구역 추가 · 드래그: 지도 이동':'빨간 금지 구역 클릭: 해당 구역 삭제';
   }
   function setKeepoutEditor(enabled){
@@ -210,17 +250,17 @@
   }
   async function addKeepoutZone(point){
     if(!point||keepoutBusy)return;keepoutBusy=true;
-    try{const response=await fetch('/api/keepout',{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify({x:point.x,y:point.y,size_m:.4})}),payload=await response.json().catch(()=>({}));if(!response.ok)throw new Error(payload.error||'금지 구역 추가 실패');applyKeepoutState(payload.keepout);notify('이동 금지 구역 추가',`x ${point.x.toFixed(2)} · y ${point.y.toFixed(2)}에 설정했습니다.`);addLog('이동 금지 구역 추가','WARN')}catch(error){notify('이동 금지 구역 실패',error.message)}finally{keepoutBusy=false}
+    try{const response=await fetch('/api/keepout',{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify({x:point.x,y:point.y,radius_m:keepoutRadius})}),payload=await response.json().catch(()=>({}));if(!response.ok)throw new Error(payload.error||'금지 구역 추가 실패');applyKeepoutState(payload.keepout);notify('이동 금지 구역 추가',`x ${point.x.toFixed(2)} · y ${point.y.toFixed(2)}에 설정했습니다.`);addLog('이동 금지 구역 추가','WARN')}catch(error){notify('이동 금지 구역 실패',error.message)}finally{keepoutBusy=false}
   }
   async function deleteKeepoutZone(point){
-    if(!point||keepoutBusy)return;const zone=[...keepoutZones].reverse().find(item=>Math.abs(point.x-item.center_x)<=(Number(item.size_m)||.4)/2&&Math.abs(point.y-item.center_y)<=(Number(item.size_m)||.4)/2);if(!zone){notify('선택된 구역 없음','빨간 테두리 안쪽을 클릭하세요.');return}keepoutBusy=true;
+    if(!point||keepoutBusy)return;const zone=[...keepoutZones].reverse().find(item=>Math.abs(point.x-item.center_x)<=zoneSizeM(item)/2&&Math.abs(point.y-item.center_y)<=zoneSizeM(item)/2);if(!zone){notify('선택된 구역 없음','빨간 테두리 안쪽을 클릭하세요.');return}keepoutBusy=true;
     try{const response=await fetch('/api/keepout',{method:'DELETE',headers:{'Content-Type':'application/json'},body:JSON.stringify({id:zone.id})}),payload=await response.json().catch(()=>({}));if(!response.ok)throw new Error(payload.error||'금지 구역 삭제 실패');applyKeepoutState(payload.keepout);notify('이동 금지 구역 삭제',`${zone.id} 구역을 삭제했습니다.`);addLog('이동 금지 구역 삭제','SUCCESS')}catch(error){notify('이동 금지 구역 실패',error.message)}finally{keepoutBusy=false}
   }
   window.addEventListener('limo-status',event=>{
     const liveMap=event.detail?.map;
     if(liveMap?.available&&Number.isFinite(liveMap.resolution)&&liveMap.resolution>0){liveMapReady=true;if(calibrateButton){calibrateButton.disabled=false;calibrateButton.title='ROS /map에서 로봇의 초기 위치와 방향 설정'}if(liveMap.version!==liveMapVersion){liveMapVersion=liveMap.version;miniBounds={minX:liveMap.origin_x,maxX:liveMap.origin_x+liveMap.width*liveMap.resolution,minY:liveMap.origin_y,maxY:liveMap.origin_y+liveMap.height*liveMap.resolution};clampMiniPan();miniMapImage.src=liveMap.url;miniMapHint.textContent=calibrationMode?'클릭: 위치 선택 · 드래그: 지도 이동':'드래그 이동 · 휠 확대·축소 · LiDAR 실시간'}}else if(!liveMapReady&&calibrateButton){calibrateButton.disabled=true}
     const t=event.detail?.telemetry;
-    const keepout=event.detail?.keepout;applyKeepoutState(keepout);if(keepoutButton){keepoutButton.disabled=!keepout?.map_available;keepoutButton.title=keepoutFilterConnected?'큰 2D 지도에서 이동 금지 구역 관리':'이동 금지 구역 편집 가능 · Nav2 필터 연결 전에는 UI에만 저장'}
+    const keepout=event.detail?.keepout;applyKeepoutState(keepout);if(keepoutButton){keepoutButton.disabled=!keepout?.map_available;keepoutButton.title=keepoutFilterConnected?'큰 2D 지도에서 이동 금지 구역 관리':'이동 금지 구역 편집 가능 · navigation 미연결 상태(등록/삭제 실패 가능)'}
     latestScanPoints=t?.lidar_connected&&Array.isArray(t?.scan_points)?t.scan_points:[];
     dynamicObstaclePoints=t?.lidar_connected&&Array.isArray(t?.dynamic_obstacle_points)?t.dynamic_obstacle_points:[];
     scanCount=updatePointLayer(scanBuffer,latestScanPoints,.04,[255,180,92,220]);
@@ -237,6 +277,10 @@
     if(localizationPending&&currentPose){showCurrentRobot();robotState.textContent='초기 위치 유지 · AMCL 수신 대기';robotState.title='AMCL 확인 전에는 odom 이동을 지도 위치로 표시하지 않습니다';return;}
     currentPose=null;robotVisible=false;robotState.textContent='로컬라이제이션 미연결';robotState.title='AMCL 또는 map → base_link TF가 필요합니다';
   });
+  function applyMissionCatalog(catalog){missionCatalog=catalog&&typeof catalog==='object'?catalog:null;updateMissionLayers();buildMiniBackground()}
+  window.addEventListener('limo-mission-catalog',event=>applyMissionCatalog(event.detail));
+  window.addEventListener('limo-mission-preview',event=>{selectedMissionTarget=event.detail?.target_id||'';updateMissionLayers();if(miniMapHint){if(selectedMissionTarget.startsWith('waypoint:'))miniMapHint.textContent=`단일 Waypoint · ${selectedMissionTarget.slice('waypoint:'.length)}`;else if(selectedMissionTarget)miniMapHint.textContent=`${selectedMissionTarget} 경로 미리보기`;else miniMapHint.textContent='전체 Waypoint와 내부·외부 순찰 경로'} });
+  if(window.LIMO_MISSION_CATALOG)applyMissionCatalog(window.LIMO_MISSION_CATALOG);
 
   let drag=null;
   canvas.addEventListener('contextmenu',event=>event.preventDefault());
@@ -266,10 +310,10 @@
   updateHeading();
   miniMapImage.addEventListener('load',buildMiniBackground);
   miniMap?.addEventListener('transitionend',buildMiniBackground);
-  miniMapImage.src='/assets/rtabmap.png?v=20260910';
+  miniMapImage.src='/assets/mapping.png?v=20260916-map-v2';
 
-  fetch('/assets/rtabmap_cloud_5cm.bin').then(response=>{if(!response.ok)throw new Error('map unavailable');return response.arrayBuffer()}).then(data=>{
-    if(data.byteLength%16)throw new Error('invalid map data');mapData=data;mapCount=data.byteLength/16;const view=new DataView(data);mapBounds={minX:Infinity,maxX:-Infinity,minY:Infinity,maxY:-Infinity};for(let i=0;i<mapCount;i++){const o=i*16,x=view.getFloat32(o,true),y=view.getFloat32(o+4,true);mapBounds.minX=Math.min(mapBounds.minX,x);mapBounds.maxX=Math.max(mapBounds.maxX,x);mapBounds.minY=Math.min(mapBounds.minY,y);mapBounds.maxY=Math.max(mapBounds.maxY,y)}mapBuffer=gl.createBuffer();gl.bindBuffer(gl.ARRAY_BUFFER,mapBuffer);gl.bufferData(gl.ARRAY_BUFFER,data,gl.STATIC_DRAW);buildMiniBackground();placeholder.hidden=true;mapState.textContent='3D MAP';mapState.classList.add('live');pointCount.textContent=`${mapCount.toLocaleString()} POINTS · 5cm voxel`;
+  fetch('/assets/mapping_cloud_5cm.bin?v=20260916-map-v2').then(response=>{if(!response.ok)throw new Error('map unavailable');return response.arrayBuffer()}).then(data=>{
+    if(data.byteLength%16)throw new Error('invalid map data');mapData=data;mapCount=data.byteLength/16;const view=new DataView(data);mapBounds={minX:Infinity,maxX:-Infinity,minY:Infinity,maxY:-Infinity};for(let i=0;i<mapCount;i++){const o=i*16,x=view.getFloat32(o,true),y=view.getFloat32(o+4,true);mapBounds.minX=Math.min(mapBounds.minX,x);mapBounds.maxX=Math.max(mapBounds.maxX,x);mapBounds.minY=Math.min(mapBounds.minY,y);mapBounds.maxY=Math.max(mapBounds.maxY,y)}if(mapBuffer)gl.deleteBuffer(mapBuffer);mapBuffer=gl.createBuffer();gl.bindBuffer(gl.ARRAY_BUFFER,mapBuffer);gl.bufferData(gl.ARRAY_BUFFER,data,gl.STATIC_DRAW);const centerX=(mapBounds.minX+mapBounds.maxX)/2,centerY=(mapBounds.minY+mapBounds.maxY)/2,span=Math.max(mapBounds.maxX-mapBounds.minX,mapBounds.maxY-mapBounds.minY);camera.target=[centerX,centerY,.5];camera.distance=Math.max(12,span*1.28);initialCamera=JSON.stringify(camera);buildMiniBackground();placeholder.hidden=true;mapState.textContent='3D MAP';mapState.classList.add('live');pointCount.textContent=`${mapCount.toLocaleString()} POINTS · 5cm voxel`;
   }).catch(()=>{placeholder.querySelector('b').textContent='3D 지도를 불러오지 못했습니다';placeholder.querySelector('p').textContent='지도 파일과 서버 연결을 확인해 주세요.';mapState.textContent='지도 오류'});
   const originalRender=render;render=function(){renderMiniMap();originalRender()};
   window.addEventListener('resize',()=>buildMiniBackground());

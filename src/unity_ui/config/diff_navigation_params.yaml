@@ -190,7 +190,14 @@ global_costmap:
       keepout_filter:
         plugin: "nav2_costmap_2d::KeepoutFilter"
         enabled: True
-        filter_info_topic: "/costmap_filter_info"
+        # unity_navigation_adapter (keepout_filter_adapter.py) is the real
+        # publisher now - it emits CostmapFilterInfo here, and that message's
+        # own filter_mask_topic field points Nav2 at /unity/keepout/mask.
+        # The old value ("/costmap_filter_info") was unity_ui's own
+        # independent publisher, removed 2026-09-16 when keepout_manager.py
+        # became a read-only view of unity_navigation_adapter's real zones -
+        # since then this plugin had no publisher at all on that topic.
+        filter_info_topic: "/unity/keepout/filter_info"
       obstacle_layer:
         plugin: "nav2_costmap_2d::ObstacleLayer"
         enabled: True

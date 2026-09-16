@@ -48,7 +48,7 @@ unity_ui/
 센서와 Nav2 없이 다음 명령만 실행합니다.
 
 ```bash
-cd /home/pbh/unity_ui
+cd <workspace>/src/unity_ui
 bash start.sh
 ```
 
@@ -72,7 +72,7 @@ ROS2 토픽이 없으면 카메라, 위치, LiDAR, 배터리와 임무 상태가
 4. UI PC에서 아래 명령 실행
 
 ```bash
-cd /home/pbh/unity_ui
+cd <workspace>/src/unity_ui
 bash start.sh
 ```
 
@@ -136,7 +136,7 @@ Waypoint는 한 번 이동합니다. `loop: true`인 Trajectory는 정지 또는
 현재 위치 확인:
 
 ```bash
-cd /home/pbh/unity_ui
+cd <workspace>/src/unity_ui
 python3 current_pose.py
 ```
 
@@ -170,7 +170,7 @@ Enter를 누르면 현재 `map → base_link` 좌표가 출력됩니다. `q` 입
 첫 실행 시 계정 파일이 없으면 관리자와 조회 전용 계정을 만들고 초기 비밀번호 파일을 `config/`에 생성합니다. 해당 파일은 Git에 커밋하지 않습니다.
 
 ```bash
-cd /home/pbh/unity_ui
+cd <workspace>/src/unity_ui
 python3 change_password.py
 ```
 
@@ -224,7 +224,7 @@ ros2 topic echo /odom
 ## Git에 올리기 전 확인
 
 ```bash
-cd /home/pbh/unity_ui
+cd <workspace>/src/unity_ui
 python3 -m py_compile server.py patrol_limo.py keepout_manager.py \
   current_pose.py unity_ui_standalone.launch.py unity_ui/main.py setup.py
 git status --short

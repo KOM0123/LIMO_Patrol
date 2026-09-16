@@ -152,12 +152,24 @@ unity_audio_notifier:
                                   # for pre-recorded audio (e.g. a siren) instead of TTS.
                                   # Leave unset to use TTS for everything (default).
 
-unity_ui_bridge:
-  ros__parameters:
-    history_port: 8081   # code default
-    # runtime_root: null   # TBD-DEPLOY: existing absolute dir
-    # degraded_sec: null    # TBD-TEST
-    # disconnected_sec: null  # TBD-TEST
+# 2026-09-16: unity_ui is now one process (server.py) that internally
+# creates three separate rclpy Node instances with their own hardcoded
+# names (unity_ui_bridge, dashboard_patrol_limo, unity_ui_keepout_manager)
+# - the old single-node ui_bridge.py this section used to configure
+# (history_port/runtime_root/degraded_sec/disconnected_sec) no longer
+# exists. This launch file gives the whole process the name "unity_ui"
+# (matching its executable), which is NOT actually one of those three
+# internal node names - whether ros2 launch's per-node params-file
+# matching still reaches dashboard_patrol_limo's waypoint_file/
+# trajectory_file params through that name mismatch has not been
+# verified against a real ROS graph (see this file's own launch
+# docstring). Confirmed reliable so far: passing them directly via
+# `--ros-args -p waypoint_file:=... -p trajectory_file:=...` when running
+# unity_ui standalone (as tested in 대화기록.md 2026-09-16).
+unity_ui:
+  ros__parameters: {}
+    # waypoint_file: null      # TBD-DEPLOY: same file unity_mission_manager loads,
+    # trajectory_file: null    # for the dashboard's read-only trajectory picker only
 
 # unity_object_detector now runs on TensorRT (docs/30, 2026-09-08), verified
 # live on the real LIMO. model_path must point at a .engine file built ON
@@ -171,7 +183,7 @@ unity_object_detector:
     # capture_dir empty = disabled; set to save original+annotated JPEGs for
     # every frame with a detection, independent of the unity_event_manager
     # evidence pipeline (which needs depth+map - see docs/31).
-    capture_dir: ""             # e.g. "/home/wego/liquid_captures"
+    capture_dir: ""             # set to a writable deployment directory
     capture_min_interval_sec: 2.0  # code default, throttles disk writes
 
 unity_detection_localizer:
@@ -186,3 +198,22 @@ unity_detection_localizer:
     # min_valid_depth_ratio: null   # TBD-TEST
     # aligned_depth_topic: null     # TBD-IF: real aligned-depth topic name
     # camera_info_topic: null       # TBD-IF: real camera_info topic name matching it
+
+# limo_yolo_detector (2026-09-16): general object detection, owned by the
+# YOLO team - node code defaults shown here for reference, not verified by
+# the vision/liquid-detection team. See its own docs/README for tuning
+# guidance. Its real classes (bolt/box/nut/pallet, README-confirmed) are
+# now mapped into class_scenarios_json above via docs/13's scenario table.
+yolo_detector:
+  ros__parameters:
+    # model_path: null      # TBD-DEPLOY: must point at a real .engine on the device
+    image_topic: "/camera/color/image_raw"  # code default
+    detections_topic: "/yolo/detections"    # code default
+    annotated_image_topic: "/yolo/annotated_image"  # code default
+    confidence: 0.60        # code default
+    imgsz: 640              # code default
+    device: "0"             # code default
+    class_ids: [0, 1, 2, 3] # code default
+    confirmation_frames: 3  # code default
+    confirmation_iou: 0.1   # code default
+    publish_annotated: true # code default

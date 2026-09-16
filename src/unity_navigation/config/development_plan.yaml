@@ -6,11 +6,11 @@
     "angular.z"
   ],
   "reference": "IFPR navigation examples; vendor sources stay unchanged",
-  "team_map": null,
-  "waypoints": [],
-  "trajectories": [],
+  "team_map": "maps/mapping_20260914",
+  "waypoints": ["waypoints/waypoints.filled.yaml"],
+  "trajectories": ["trajectories/trajectories.filled.yaml"],
   "required_waypoint_count": 20,
-  "required_trajectory_count": 4,
-  "nav2_parameters": null,
-  "costmap_keepout_implementation": null
+  "required_trajectory_count": 2,
+  "nav2_parameters": "config/diff_navigation_params.filled.yaml",
+  "costmap_keepout_implementation": "deployed on 2026-09-16 to the real LIMO as 3D_Mapping/diff_navigation_params.yaml; global/local filters load and subscribe to the published mask, but final costmap observation and detour driving still require a valid AMCL initial pose and a controlled motion test"
 }

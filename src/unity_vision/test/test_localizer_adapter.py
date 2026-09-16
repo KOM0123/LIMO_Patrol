@@ -56,7 +56,8 @@ def test_callback_valid_position_and_empty_batch(adapter):
     node = SimpleNamespace(
         values={'sync_tolerance_sec': .01}, depth=cache, info=cache,
         pub=SimpleNamespace(publish=sent.append),
-        project=lambda *args: LocalizationResult(dict(x=1., y=2., z=3.), True, 'OK'))
+        project=lambda *args: (
+            LocalizationResult(dict(x=1., y=2., z=3.), True, 'OK'), 0.2))
     header = Header(frame_id='camera')
     header.stamp.sec = 10
     candidate = SimpleNamespace(results=[SimpleNamespace(hypothesis=
@@ -64,6 +65,7 @@ def test_callback_valid_position_and_empty_batch(adapter):
     message = SimpleNamespace(header=header, detections=[candidate])
     adapter.DetectionLocalizer.on_detections(node, message)
     assert sent[0].detections[0].map_position.y == 2.
+    assert sent[0].detections[0].extent_radius_m == pytest.approx(0.2)
     message.detections = []
     adapter.DetectionLocalizer.on_detections(node, message)
     assert sent[1].detections == []

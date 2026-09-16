@@ -7,6 +7,7 @@ test_localizer_adapter.py's mocked-project tests deliberately skip.
 
 import importlib.util
 import sys
+import types
 from pathlib import Path
 from types import SimpleNamespace
 from unittest.mock import patch
@@ -37,12 +38,17 @@ def make_node(adapter, depth_array):
         transform=SimpleNamespace(
             translation=SimpleNamespace(x=0., y=0., z=0.),
             rotation=SimpleNamespace(x=0., y=0., z=0., w=1.)))
-    return SimpleNamespace(
+    node = SimpleNamespace(
         bridge=SimpleNamespace(imgmsg_to_cv2=lambda msg, enc: depth_array),
         stride=1,
         tf=SimpleNamespace(lookup_transform=lambda *a, **k: identity_tf),
         values={'min_valid_depth_ratio': 0.5, 'min_depth_m': 0.1,
                'max_depth_m': 10.0})
+    # Bind the real _extent_radius implementation (not a mock) so project()'s
+    # internal self._extent_radius(...) call resolves against this fake node.
+    node._extent_radius = types.MethodType(
+        adapter.DetectionLocalizer._extent_radius, node)
+    return node
 
 
 def make_detection(cx, cy, size=4.0):
@@ -79,13 +85,15 @@ def test_zero_distortion_matches_hand_computed_pinhole_point(adapter):
     node = make_node(adapter, depth_array)
     info = make_info('plumb_bob', [0., 0., 0., 0., 0.])
     detection = single_pixel_detection(int(CX), int(CY))
-    result = adapter.DetectionLocalizer.project(
+    result, extent_radius_m = adapter.DetectionLocalizer.project(
         node, detection, make_depth_image(), info, make_header())
     assert result.location_valid
     # a pixel at the principal point backprojects straight ahead
     assert result.map_position['x'] == pytest.approx(0.0, abs=1e-9)
     assert result.map_position['y'] == pytest.approx(0.0, abs=1e-9)
     assert result.map_position['z'] == pytest.approx(DEPTH_M, abs=1e-9)
+    # single_pixel_detection uses a 0.5px box - real-world size is tiny
+    assert 0.0 < extent_radius_m < 0.01
 
 
 def test_radial_distortion_still_resolves_principal_point(adapter):
@@ -98,7 +106,7 @@ def test_radial_distortion_still_resolves_principal_point(adapter):
     info = make_info('rational_polynomial',
                      [0.07, -0.1, 0.0, 0.0, 0.0, 0.0, 0.0, 0.0])
     detection = single_pixel_detection(int(CX), int(CY))
-    result = adapter.DetectionLocalizer.project(
+    result, _ = adapter.DetectionLocalizer.project(
         node, detection, make_depth_image(), info, make_header())
     assert result.location_valid
     assert result.map_position['x'] == pytest.approx(0.0, abs=1e-6)
@@ -118,7 +126,7 @@ def test_off_center_radial_distortion_shifts_the_backprojected_point(adapter):
 
     distorted = make_info('rational_polynomial',
                           [0.15, -0.2, 0.0, 0.0, 0.0, 0.0, 0.0, 0.0])
-    result = adapter.DetectionLocalizer.project(
+    result, _ = adapter.DetectionLocalizer.project(
         node, single_pixel_detection(off_u, off_v), make_depth_image(),
         distorted, make_header())
     assert result.location_valid
@@ -126,11 +134,41 @@ def test_off_center_radial_distortion_shifts_the_backprojected_point(adapter):
     assert result.map_position['y'] != pytest.approx(naive_y, abs=1e-6)
 
     rectified = make_info('plumb_bob', [0., 0., 0., 0., 0.])
-    baseline = adapter.DetectionLocalizer.project(
+    baseline, _ = adapter.DetectionLocalizer.project(
         node, single_pixel_detection(off_u, off_v), make_depth_image(),
         rectified, make_header())
     assert baseline.map_position['x'] == pytest.approx(naive_x, abs=1e-9)
     assert baseline.map_position['y'] == pytest.approx(naive_y, abs=1e-9)
+
+
+def test_extent_radius_scales_with_box_size_and_depth(adapter):
+    """A wider box at a known depth must yield a proportionally larger
+    real-world radius estimate, using the box's own pixel size and depth -
+    not a fixed constant."""
+    depth_array = np.full((HEIGHT, WIDTH), DEPTH_M, dtype=np.float32)
+    node = make_node(adapter, depth_array)
+    info = make_info('plumb_bob', [0., 0., 0., 0., 0.])
+    # A 20x10 px box at DEPTH_M=2.0m, FX=FY=500: width=0.08m, height=0.04m.
+    detection = make_detection(CX, CY, size=20.0)
+    detection.bbox.size_y = 10.0
+    result, extent_radius_m = adapter.DetectionLocalizer.project(
+        node, detection, make_depth_image(), info, make_header())
+    assert result.location_valid
+    expected = max(20.0 * DEPTH_M / FX, 10.0 * DEPTH_M / FY) / 2.0
+    assert extent_radius_m == pytest.approx(expected, rel=1e-6)
+
+
+def test_extent_radius_zero_when_no_valid_depth(adapter):
+    """No sampled pixel within [min_depth, max_depth] must report 0.0
+    (unavailable), never a bogus radius from out-of-range depth."""
+    depth_array = np.full((HEIGHT, WIDTH), 999.0, dtype=np.float32)
+    node = make_node(adapter, depth_array)
+    info = make_info('plumb_bob', [0., 0., 0., 0., 0.])
+    detection = single_pixel_detection(int(CX), int(CY))
+    result, extent_radius_m = adapter.DetectionLocalizer.project(
+        node, detection, make_depth_image(), info, make_header())
+    assert not result.location_valid
+    assert extent_radius_m == 0.0
 
 
 def test_unsupported_distortion_model_rejected(adapter):

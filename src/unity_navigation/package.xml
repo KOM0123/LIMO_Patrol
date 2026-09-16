@@ -10,13 +10,23 @@
   <!-- 2026-09-04: converted from ament_cmake to ament_python so
        navigation_adapter.py (REGISTER_KEEPOUT, IF-122) can register a
        console_scripts entry point like every other unity_ package. -->
+  <exec_depend>ament_index_python</exec_depend>
   <exec_depend>rclpy</exec_depend>
+  <exec_depend>geometry_msgs</exec_depend>
+  <exec_depend>launch</exec_depend>
+  <exec_depend>launch_ros</exec_depend>
   <exec_depend>nav2_msgs</exec_depend>
   <exec_depend>nav_msgs</exec_depend>
+  <exec_depend>pcl_ros</exec_depend>
+  <exec_depend>rclcpp_components</exec_depend>
   <exec_depend>rosidl_runtime_py</exec_depend>
+  <exec_depend>rviz2</exec_depend>
   <exec_depend>unity_interfaces</exec_depend>
+  <exec_depend>wego</exec_depend>
+  <exec_depend>wego_2d_nav</exec_depend>
+  <exec_depend>python3-yaml</exec_depend>
   <test_depend>python3-yaml</test_depend>
-  <test_depend>ament_index_python</test_depend>
+  <test_depend>python3-pil</test_depend>
   <test_depend>python3-pytest</test_depend>
   <export>
     <build_type>ament_python</build_type>

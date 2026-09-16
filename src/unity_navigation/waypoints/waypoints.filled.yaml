@@ -1,0 +1,51 @@
+schema_version: 1
+kind: waypoint_template
+runtime_enabled: true
+map_id: "mapping_20260914"
+map_version: "2"
+frame_id: map
+home_waypoint: null
+waypoints:
+  강의실2: {pose: {x: -0.3363, y: -2.3741, yaw: -1.0836}, dwell_sec: 0.0}
+  강의실2-1: {pose: {x: -0.0958, y: -4.8036, yaw: -1.2289}, dwell_sec: 0.0}
+  강의실1: {pose: {x: 0.2128, y: -7.6135, yaw: -1.2265}, dwell_sec: 0.0}
+  강의실1-1: {pose: {x: 0.5099, y: -10.3935, yaw: -1.1412}, dwell_sec: 0.0}
+  강의실1-2: {pose: {x: 0.8732, y: -13.5028, yaw: -1.1211}, dwell_sec: 0.0}
+  입구1: {pose: {x: 1.1959, y: -15.4607, yaw: -0.3012}, dwell_sec: 0.0}
+  입구1-1: {pose: {x: 2.104, y: -15.4194, yaw: 1.313}, dwell_sec: 0.0}
+  입구1-2: {pose: {x: 1.9684, y: -12.8622, yaw: 1.9023}, dwell_sec: 0.0}
+  인포1: {pose: {x: 4.3722, y: -11.1942, yaw: 0.6097}, dwell_sec: 0.0}
+  인포1-1: {pose: {x: 6.9908, y: -10.623, yaw: 0.8256}, dwell_sec: 0.0}
+  인포1-2: {pose: {x: 7.144, y: -7.0177, yaw: 1.7569}, dwell_sec: 0.0}
+  인포1-3: {pose: {x: 5.963, y: -3.5852, yaw: 2.1669}, dwell_sec: 0.0}
+  회의실1: {pose: {x: 4.7893, y: -1.1157, yaw: 1.6417}, dwell_sec: 0.0}
+  회의실1-1: {pose: {x: 3.8996, y: -1.3023, yaw: -1.4882}, dwell_sec: 0.0}
+  회의실1-2: {pose: {x: 2.7446, y: -2.9674, yaw: -2.0207}, dwell_sec: 0.0}
+  회의실1-3: {pose: {x: 2.9538, y: -6.0831, yaw: -1.1454}, dwell_sec: 0.0}
+  회의실1-4: {pose: {x: 3.5708, y: -9.9821, yaw: -1.6075}, dwell_sec: 0.0}
+  입구2: {pose: {x: 2.1654, y: -11.0953, yaw: 2.5866}, dwell_sec: 0.0}
+  창1: {pose: {x: 1.4988, y: -7.761, yaw: 2.0509}, dwell_sec: 0.0}
+  창1-1: {pose: {x: 1.04, y: -3.3501, yaw: 2.0011}, dwell_sec: 0.0}
+  창1-2: {pose: {x: 0.7261, y: 1.2962, yaw: 1.9536}, dwell_sec: 0.0}
+  강의실5: {pose: {x: 0.3456, y: 4.7499, yaw: 1.9161}, dwell_sec: 0.0}
+  강의실5-1: {pose: {x: -0.0771, y: 7.3848, yaw: 2.0088}, dwell_sec: 0.0}
+  강의실5-2: {pose: {x: -0.1835, y: 9.5986, yaw: 1.7598}, dwell_sec: 0.0}
+  강의실4: {pose: {x: -0.6274, y: 10.7577, yaw: 2.702}, dwell_sec: 0.0}
+  강의실4-1: {pose: {x: -1.6076, y: 10.4134, yaw: -1.5263}, dwell_sec: 0.0}
+  강의실3: {pose: {x: -1.5193, y: 8.0973, yaw: -1.2333}, dwell_sec: 0.0}
+  강의실3-1: {pose: {x: -1.2782, y: 5.2911, yaw: -1.4527}, dwell_sec: 0.0}
+  강의실3-2: {pose: {x: -0.8953, y: 2.0934, yaw: -1.5106}, dwell_sec: 0.0}
+  강의실2-3: {pose: {x: -0.4374, y: -1.6168, yaw: -2.4963}, dwell_sec: 0.0}
+  강의실2-3-1: {pose: {x: -2.6435, y: -2.1132, yaw: -1.9575}, dwell_sec: 0.0}
+  강의실2-3-2: {pose: {x: -2.8651, y: -4.7347, yaw: -3.013}, dwell_sec: 0.0}
+  강의실2-3-3: {pose: {x: -5.1521, y: -4.9327, yaw: 2.9833}, dwell_sec: 0.0}
+  강의실2-3-4: {pose: {x: -8.0706, y: -4.2515, yaw: 2.2847}, dwell_sec: 0.0}
+  강의실2-3-5: {pose: {x: -8.5283, y: -2.8025, yaw: 2.7446}, dwell_sec: 0.0}
+  강의실2-3-6: {pose: {x: -12.2149, y: -2.7419, yaw: -1.4783}, dwell_sec: 0.0}
+  강의실2-3-7: {pose: {x: -11.7601, y: -4.3717, yaw: -0.4089}, dwell_sec: 0.0}
+  강의실2-3-8: {pose: {x: -10.5606, y: -5.1846, yaw: -0.1394}, dwell_sec: 0.0}
+  강의실2-3-9: {pose: {x: -8.4956, y: -5.2434, yaw: 0.1821}, dwell_sec: 0.0}
+  강의실2-3-10: {pose: {x: -5.7551, y: -5.2667, yaw: -0.0606}, dwell_sec: 0.0}
+  강의실2-3-11: {pose: {x: -3.0534, y: -4.9122, yaw: 0.0224}, dwell_sec: 0.0}
+  강의실2-3-12: {pose: {x: -1.8942, y: -4.165, yaw: 1.3433}, dwell_sec: 0.0}
+  강의실2-3-13: {pose: {x: -1.0939, y: -2.077, yaw: 0.714}, dwell_sec: 0.0}

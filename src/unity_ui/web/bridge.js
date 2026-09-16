@@ -4,11 +4,12 @@ let desired = {linear: 0, angular: 0};
 let sending = false;
 let generation = 0;
 let robotIsMoving = false;
-let missionMode = 'idle';
+let missionState = 'UNKNOWN';
+const AUTO_MISSION_STATES = ['PATROLLING', 'INSPECTING', 'RETURNING'];
 const robotSignal = document.querySelector('#robotSignal');
 function renderMissionState() {
-  if (missionMode === 'waypoint' || missionMode === 'trajectory') {
-    robotSignal.textContent = missionMode === 'trajectory' ? 'AUTO PATROL' : 'AUTO NAVIGATION';
+  if (AUTO_MISSION_STATES.includes(missionState)) {
+    robotSignal.textContent = 'AUTO PATROL';
     return;
   }
   const moving = robotIsMoving || Boolean(desired.linear || desired.angular);
@@ -68,25 +69,24 @@ window.addEventListener('limo-mission-selection', async ({detail}) => {
     const response = await fetch('/api/mission', {
       method: 'POST',
       headers: {'Content-Type': 'application/json'},
-      body: JSON.stringify({mode: detail.mode, id: detail.id}),
+      body: JSON.stringify({trajectory_id: detail.trajectory_id}),
       signal: AbortSignal.timeout(3500),
     });
     const payload = await response.json().catch(() => ({}));
     if (!response.ok) throw new Error(payload.error || '미션 전송 실패');
-    missionMode = payload.mission?.mode || detail.mode;
+    missionState = payload.mission?.state || missionState;
     missionSelectionState.textContent = formatMissionSelection();
     missionSelectionState.classList.add('applied');
     notify('주행 미션 시작', formatMissionSelection());
     addLog(`${formatMissionSelection()} Nav2 전송 완료`, 'SUCCESS');
     renderMissionState();
   } catch (error) {
-    missionMode = 'error';
     missionSelectionState.textContent = '설정 실패';
     notify('주행 미션 실패', error.message);
     addLog(`주행 미션 실패 · ${error.message}`, 'ERROR');
     renderMissionState();
   } finally {
-    missionApply.disabled = !(waypointSelect.value || trajectorySelect.value);
+    missionApply.disabled = !trajectorySelect.value;
   }
 });
 window.addEventListener('limo-mission-cancel', async () => {
@@ -95,7 +95,7 @@ window.addEventListener('limo-mission-cancel', async () => {
       method: 'POST', signal: AbortSignal.timeout(2500),
     });
     if (!response.ok) throw new Error('미션 취소 실패');
-    missionMode = 'idle';
+    missionState = 'READY';
     renderMissionState();
   } catch (error) {
     addLog(error.message, 'ERROR');
@@ -111,7 +111,7 @@ function estimateBatteryPercent(voltage){
 }
 function renderRobotStats(status){
   const telemetry=status?.telemetry;
-  missionMode=status?.mission?.mode||'idle';
+  missionState=status?.mission?.state||'UNKNOWN';
   const speedOK=telemetry?.odom_connected && Number.isFinite(telemetry?.speed_mps);
   robotIsMoving=Boolean(speedOK && telemetry.speed_mps>0.01);
   renderMissionState();
@@ -154,7 +154,40 @@ function renderRobotStats(status){
   networkState.textContent=networkOK?'로봇 응답 정상':'로봇 응답 없음';
   networkState.classList.toggle('connected',Boolean(networkOK));
   networkState.title=network?.host||'';
+  applyManualEnabled(Boolean(status?.manual_enabled));
 }
+const manualToggleButton=document.querySelector('#manualToggle');
+const manualToggleLabel=document.querySelector('#manualToggleLabel');
+const drivePanelElement=document.querySelector('#drivePanel');
+let manualEnabled=false;
+let manualToggleBusy=false;
+function applyManualEnabled(enabled){
+  manualEnabled=enabled;
+  manualToggleButton.classList.toggle('on',enabled);
+  manualToggleButton.setAttribute('aria-pressed',String(enabled));
+  manualToggleLabel.textContent=enabled?'ON':'OFF';
+  drivePanelElement.classList.toggle('manual-off',!enabled);
+  if(!enabled&&(desired.linear||desired.angular))resetDrive();
+}
+manualToggleButton.addEventListener('click',async()=>{
+  if(manualToggleBusy)return;
+  manualToggleBusy=true;
+  manualToggleButton.disabled=true;
+  const next=!manualEnabled;
+  try{
+    const response=await fetch(next?'/api/drive/enable':'/api/drive/disable',{
+      method:'POST',signal:AbortSignal.timeout(2000)});
+    const payload=await response.json().catch(()=>({}));
+    if(!response.ok)throw new Error(payload.error||'수동 제어 전환 실패');
+    applyManualEnabled(Boolean(payload.manual_enabled));
+    addLog(payload.manual_enabled?'수동 제어 ON':'수동 제어 OFF',payload.manual_enabled?'WARN':'SUCCESS');
+  }catch(error){
+    addLog(error.message,'ERROR');
+  }finally{
+    manualToggleBusy=false;
+    manualToggleButton.disabled=false;
+  }
+});
 async function checkBridge() {
   try {
     const response = await fetch('/api/status', {signal: AbortSignal.timeout(1000)});

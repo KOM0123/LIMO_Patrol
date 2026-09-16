@@ -6,6 +6,8 @@ from pathlib import Path
 
 from ament_index_python.packages import get_package_share_directory
 
+IMPLEMENTATION_STATUS = 'implemented_not_build_verified'
+
 
 def main():
     dashboard_dir = Path(get_package_share_directory('unity_ui')) / 'dashboard'

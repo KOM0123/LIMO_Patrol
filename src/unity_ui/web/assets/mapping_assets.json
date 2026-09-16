@@ -1,0 +1,14 @@
+{
+  "source_map": "Mapping.yaml",
+  "source_cloud": "Mapping.pcd",
+  "width": 516,
+  "height": 746,
+  "resolution": 0.05,
+  "origin": [
+    -13.7796,
+    -22.9705,
+    0.0
+  ],
+  "voxel_size": 0.05,
+  "point_count": 656928
+}

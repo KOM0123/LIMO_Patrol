@@ -3,8 +3,6 @@ set -e
 source /opt/ros/humble/setup.bash
 if [[ -n "${LIMO_WS_SETUP:-}" && -f "$LIMO_WS_SETUP" ]]; then
   source "$LIMO_WS_SETUP"
-elif [[ -f /home/pbh/limo_ws/install/setup.bash ]]; then
-  source /home/pbh/limo_ws/install/setup.bash
 elif [[ -f "$HOME/wego_ws/install/setup.bash" ]]; then
   source "$HOME/wego_ws/install/setup.bash"
 fi

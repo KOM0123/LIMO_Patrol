@@ -14,6 +14,7 @@ anyway) skips the undistort step as a no-op.
 
 import copy
 import math
+import statistics
 import time
 
 import cv2
@@ -31,6 +32,11 @@ from unity_vision.localizer_core import Transform, localize
 from vision_msgs.msg import Detection2DArray
 
 IMPLEMENTATION_STATUS = 'implemented_missing_system_dependency'
+
+# Sanity cap on the geometric ground-plane radius estimate below - a single
+# bad/noisy depth reading must not be able to register an unbounded keepout
+# zone. Downstream (unity_navigation) applies its own configured minimum.
+MAX_EXTENT_RADIUS_M = 2.0
 
 
 class DetectionLocalizer(Node):
@@ -130,7 +136,7 @@ class DetectionLocalizer(Node):
         samples = [(u, v, depth) for (u, v), depth in zip(corrected, depths)]
         tf = self.tf.lookup_transform(
             'map', header.frame_id, Time.from_msg(header.stamp)).transform
-        return localize(
+        result = localize(
             samples, fx=fx, fy=fy, cx=px, cy=py,
             transform=Transform(
                 (tf.translation.x, tf.translation.y, tf.translation.z),
@@ -139,6 +145,25 @@ class DetectionLocalizer(Node):
             min_valid_depth_ratio=self.values['min_valid_depth_ratio'],
             min_depth=self.values['min_depth_m'],
             max_depth=self.values['max_depth_m'])
+        extent_radius_m = self._extent_radius(
+            depths, box.size_x, box.size_y, fx, fy)
+        return result, extent_radius_m
+
+    def _extent_radius(self, depths, size_x_px, size_y_px, fx, fy):
+        """Ground-plane radius estimate from the box's own pixel size.
+
+        Independent of localize()'s internal median-depth tie-break - this
+        only needs a coarse representative depth, not the exact same pixel
+        localize() picked as the detection's location.
+        """
+        valid = [d for d in depths
+                 if self.values['min_depth_m'] <= d <= self.values['max_depth_m']]
+        if not valid:
+            return 0.0
+        depth_estimate = statistics.median(valid)
+        width_m = size_x_px * depth_estimate / fx
+        height_m = size_y_px * depth_estimate / fy
+        return min(max(width_m, height_m) / 2.0, MAX_EXTENT_RADIUS_M)
 
     def on_detections(self, message):
         output = LocalizedDetectionArray()
@@ -167,10 +192,13 @@ class DetectionLocalizer(Node):
                     raise ValueError('INVALID_SOURCE_HEADER')
                 if depth is None or info is None:
                     raise ValueError('SYNCHRONIZED_DEPTH_UNAVAILABLE')
-                result = self.project(detection, depth, info, message.header)
+                result, extent_radius_m = self.project(
+                    detection, depth, info, message.header)
                 item.location_valid = result.location_valid
                 item.location_quality = result.location_quality
                 item.reason_code = result.reason_code
+                if result.location_valid:
+                    item.extent_radius_m = extent_radius_m
                 if result.location_valid:
                     for axis, value in result.map_position.items():
                         setattr(item.map_position, axis, value)

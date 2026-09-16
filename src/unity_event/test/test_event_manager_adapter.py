@@ -4,6 +4,7 @@ from types import MethodType, SimpleNamespace
 
 from builtin_interfaces.msg import Time
 import numpy as np
+import pytest
 from rosidl_runtime_py.convert import message_to_ordereddict
 from unity_event.event_core import EventProcessor
 from unity_event.event_manager import EventManager
@@ -28,7 +29,7 @@ def make_node(root, scenario):
         epoch='test-boot', flows={}, events_pub=pub, result_pub=pub,
         audio_pub=audio_pub,
         bridge=SimpleNamespace(imgmsg_to_cv2=lambda *_: np.zeros((4, 4, 3), np.uint8)),
-        clients={name: client for name in (
+        _event_clients={name: client for name in (
             'unity_safety_supervisor', 'unity_navigation_adapter', 'unity_mission_manager')},
         get_clock=lambda: SimpleNamespace(now=lambda: SimpleNamespace(
             nanoseconds=2000000000, to_msg=lambda: Time(sec=2))),
@@ -37,7 +38,8 @@ def make_node(root, scenario):
     for name in ('advance', 'local_step', 'on_result', 'publish_events'):
         setattr(node, name, MethodType(getattr(EventManager, name), node))
     detection = LocalizedDetection(class_id='fixture', confidence=.9,
-                                    location_valid=True, location_quality='OK')
+                                    location_valid=True, location_quality='OK',
+                                    extent_radius_m=.35)
     detection.header.frame_id = 'map'
     detection.header.stamp.sec = 1
     detection.detection.source_header.frame_id = 'camera'
@@ -133,6 +135,23 @@ def test_hazard_alert_uses_danger_priority(tmp_path):
         # (local) before dispatching REGISTER_KEEPOUT (remote).
         assert len(node.audio_sent) == 1
         assert node.audio_sent[0].priority == AudioEvent.DANGER
+    finally:
+        node.core.close()
+
+
+def test_register_keepout_request_carries_the_detection_extent_radius(tmp_path):
+    node, flow, _ = make_node(tmp_path, 1)
+    try:
+        node.advance(flow)
+        request = flow['request']
+        node.on_result(EventResponseState(
+            event_id=request.event_id, response_id=request.response_id,
+            command_id=request.command_id, scenario_id=1, step='STOP',
+            component='unity_safety_supervisor', state='SUCCEEDED',
+            result_code='ODOMETRY_STOP_CONFIRMED'))
+        keepout_request = flow['request']
+        assert keepout_request.step == 'REGISTER_KEEPOUT'
+        assert keepout_request.zone_radius_m == pytest.approx(.35)
     finally:
         node.core.close()
 
