@@ -14,11 +14,11 @@ unity_ui/
 ├── unity_ui/                       # ROS2 Python 패키지와 entry point
 ├── resource/unity_ui               # ament 패키지 인덱스 마커
 ├── test/                            # ROS2 패키지 테스트 위치
-├── web/                             # HTML, CSS, JavaScript와 웹 assets
-│   ├── assets/                     # 지도, 3D Point Cloud, 이미지와 영상
-│   ├── index.html
-│   ├── app.js
-│   └── styles.css
+├── web/                             # 관제 웹 화면
+│   ├── assets/                     # 모든 정적 리소스
+│   │   ├── css/                    # 화면별 스타일시트
+│   │   └── js/                     # 화면 동작과 ROS 웹 브리지
+│   └── *.html                      # 대시보드, 로그인, 공개·블랙박스 화면
 ├── config/                          # Waypoint, Trajectory, Nav2 설정
 ├── robot/                           # 로봇 측 보조 스크립트
 ├── server.py                        # HTTP 서버와 ROS2 브리지

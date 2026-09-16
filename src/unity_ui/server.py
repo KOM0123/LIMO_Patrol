@@ -718,8 +718,8 @@ class SystemLog:
 
 class Handler(SimpleHTTPRequestHandler):
     PUBLIC_LOGIN_FILES = frozenset({
-        '/login.html', '/login.css', '/login.js', '/assets/login-background.mp4',
-        '/rear.html', '/rear.css', '/rear.js', '/assets/smart-factory.png'
+        '/login.html', '/assets/css/login.css', '/assets/js/login.js',
+        '/assets/login-background.mp4', '/assets/smart-factory.png'
     })
 
     def redirect(self, location):
@@ -734,10 +734,12 @@ class Handler(SimpleHTTPRequestHandler):
         if path not in self.PUBLIC_LOGIN_FILES and not auth.valid(self.headers):
             self.redirect('/login.html')
             return None
-        allowed = {'/', '/index.html', '/login.html', '/login.css', '/login.js',
-                   '/styles.css', '/camera.css', '/log-overlay.css', '/app.js', '/bridge.js',
-                   '/rear.html', '/rear.css', '/rear.js', '/blackbox.html',
-                   '/blackbox.css', '/blackbox.js'}
+        allowed = {'/', '/index.html', '/login.html', '/blackbox.html',
+                   '/assets/css/styles.css', '/assets/css/camera.css',
+                   '/assets/css/log-overlay.css', '/assets/css/login.css',
+                   '/assets/css/blackbox.css', '/assets/js/app.js',
+                   '/assets/js/bridge.js', '/assets/js/login.js',
+                   '/assets/js/blackbox.js', '/assets/js/map3d.js'}
         assets = {f'/assets/{p.name}' for p in (WEB_ROOT / 'assets').iterdir() if p.is_file()}
         if path not in allowed | assets:
             self.send_error(404)
@@ -1103,7 +1105,9 @@ class PublicHandler(SimpleHTTPRequestHandler):
     """Unauthenticated, read-only surface intended for a secure web tunnel."""
 
     ALLOWED_FILES = frozenset({
-        '/styles.css', '/camera.css', '/log-overlay.css', '/app.js', '/bridge.js'
+        '/assets/css/styles.css', '/assets/css/camera.css',
+        '/assets/css/log-overlay.css', '/assets/js/app.js',
+        '/assets/js/bridge.js', '/assets/js/map3d.js'
     })
 
     def log_message(self, *_):
@@ -1124,8 +1128,8 @@ class PublicHandler(SimpleHTTPRequestHandler):
         if path in {'/', '/index.html'}:
             html = (WEB_ROOT / 'index.html').read_text(encoding='utf-8')
             html = html.replace(
-                '<script src="app.js',
-                '<script>window.PUBLIC_DASHBOARD=true;</script><script src="app.js',
+                '<script src="/assets/js/app.js',
+                '<script>window.PUBLIC_DASHBOARD=true;</script><script src="/assets/js/app.js',
                 1,
             )
             data = html.encode()
