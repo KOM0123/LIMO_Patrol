@@ -2,12 +2,11 @@
 
 config/system_skeleton.yaml은 전체 구성요소의 역할과 구현 상태를 모은 목록이다.
 launch 설정이나 ROS 파라미터가 아니며 runtime_ready=false를 유지한다.
-구현 및 모의 검증된 상태 어댑터 1개와 구현 예정 모듈 13개를 구분한다.
+현재 구현 상태와 남은 planned 모듈을 구분하며 검사 스크립트가 개수를 검증한다.
 
-launch/와 systemd/는 향후 통합 실행 및 자동 기동 파일을 둘 위치다.
-현재 unity_system.launch.py와 unity-system.service는 구현하지 않았다.
-빈 launch로 전체 시스템이 기동한 것처럼 보이게 하거나, 미구현 안전 노드를
-생략한 채 vendor 주행을 연결하지 않는다.
+launch/에는 현재 구현된 팀 노드를 묶는 `unity_system.launch.py`가 있다.
+자동 기동용 systemd 서비스는 아직 구현하지 않았으므로 설치 대상에 포함하지 않는다.
+미구현 안전 노드를 생략한 채 vendor 주행을 연결하지 않는다.
 
 이후 순서:
 

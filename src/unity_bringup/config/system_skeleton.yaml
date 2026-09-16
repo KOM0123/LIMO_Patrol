@@ -58,12 +58,6 @@
       "purpose": "Keepout 원형 영역 raster와 global costmap 금지 셀 대조"
     },
     {
-      "package": "unity_ui",
-      "source": "unity_ui/history_api.py",
-      "implementation": "unit_tested",
-      "purpose": "loopback 읽기 전용 이력/사진 API, 모의 HTTP 경계 시험"
-    },
-    {
       "package": "unity_event",
       "source": "unity_event/event_core.py",
       "implementation": "file_io_tested",
@@ -74,12 +68,6 @@
       "source": "unity_event/file_log.py",
       "implementation": "file_io_tested",
       "purpose": "명시적 로컬 루트에서 사진 및 JSONL 저장과 재조회"
-    },
-    {
-      "package": "unity_ui",
-      "source": "unity_ui/history_loader.py",
-      "implementation": "file_io_tested",
-      "purpose": "GUI 연결 전용 읽기 전용 사건 이력 모델"
     },
     {
       "package": "unity_safety",
@@ -355,6 +343,7 @@
       "executable": "unity_navigation_adapter",
       "inputs": [
         "/unity/navigation/execute_event_step",
+        "/unity/navigation/release_manual_keepout",
         "/map",
         "/global_costmap/costmap",
         "/unity/events"
@@ -365,7 +354,26 @@
         "/unity/keepout/filter_info"
       ],
       "purpose": "REGISTER_KEEPOUT(IF-122) 전용. stock Nav2가 아닌 Team Unity 소유 노드(C-05, 2026-09-04 신설)",
-      "implementation_note": "Nav2 Keepout Filter 마스크/정보 발행 및 신규 global costmap 금지 셀 확인. 2026-09-08 map ID/version별 JSONL 복원과 시나리오 1~4 최신 CLEARED 자동 해제 추가. 시나리오 5 인증 해제, local costmap, 실제 우회와 실차 검증은 미완료. docs/22_DETOUR_RECOVERY_AND_KEEPOUT_STORAGE.md 참고."
+      "implementation_note": "Nav2 Keepout Filter 마스크/정보 발행 및 신규 global costmap 금지 셀 확인. 2026-09-08 map ID/version별 JSONL 복원과 시나리오 1~4 최신 CLEARED 자동 해제 추가. 시나리오 5 인증 해제, local costmap, 실제 우회와 실차 검증은 미완료. docs/22_DETOUR_RECOVERY_AND_KEEPOUT_STORAGE.md 참고. 2026-09-16: 대시보드가 등록한 manual- 접두 존만 지울 수 있는 release_manual_keepout 서비스 추가(실제 감지 기반 존은 이 경로로 못 지움)."
+    },
+    {
+      "id": "limo_yolo_detector",
+      "package": "limo_yolo_detector",
+      "module": "yolo_detector_node",
+      "host": "limo",
+      "implementation": "implemented_missing_system_dependency",
+      "source": "limo_yolo_detector/yolo_detector_node.py",
+      "executable": "yolo_detector",
+      "inputs": [
+        "/camera/color/image_raw"
+      ],
+      "outputs": [
+        "/yolo/detections",
+        "/yolo/annotated_image",
+        "/unity/detections"
+      ],
+      "purpose": "일반 물체(볼트/박스/너트/팔레트) YOLO 탐지, TensorRT 추론. 2026-09-16 이전까지는 완전히 고립(구독자 0명)이었으나, unity_vision/object_detector.py와 동일한 Detection2DArray를 /unity/detections에 함께 발행하도록 수정 - class_id가 문자열이라 detection_localizer/detection_confirmer/event_manager는 코드 변경 없이 그대로 재사용됨. class_scenarios_json도 README의 실제 클래스명 기준으로 채움(bolt/nut→시나리오2, box/pallet→시나리오4, docs/13 표와 매칭) - 최종 확정은 YOLO/docs 담당자 확인 권장.",
+      "implementation_note": "conda 가상환경(dl_env) 활성화가 필요해 scripts/yolo_detector(bash 래퍼)로 실행 - console_scripts 방식이 아니지만, ros2 run/launch의 Node 액션은 둘을 동일하게 실행하므로 unity_system.launch.py에 다른 노드들과 똑같이 등록함. vision_msgs가 이 개발 환경에 설치돼 있지 않아 실제 import 검증은 못 함(ast 파싱만 확인) - unity_vision의 다른 노드들과 동일한 제약."
     },
     {
       "id": "unity_audio_notifier",
@@ -384,44 +392,28 @@
     {
       "id": "unity_ui_bridge",
       "package": "unity_ui",
-      "module": "ui_bridge",
+      "module": "main",
       "host": "limo",
-      "implementation": "implemented_build_verified",
-      "source": "unity_ui/ui_bridge.py",
-      "executable": "unity_ui_bridge",
+      "implementation": "implemented_not_build_verified",
+      "source": "unity_ui/main.py",
+      "executable": "unity_ui",
       "inputs": [
-        "/unity/admin/heartbeat",
+        "/odom",
+        "/amcl_pose",
+        "/map",
+        "/scan",
+        "/limo_status",
+        "/camera/color/image_raw/compressed",
+        "/unity/mission/state",
+        "/unity/keepout/mask",
         "/unity/event_response/state"
       ],
       "outputs": [
-        "/unity/network/state"
+        "/unity/cmd_vel_manual",
+        "/initialpose"
       ],
-      "purpose": "heartbeat 기반 연결 상태 산정과 이력/사진/경로 조회의 파일 기반 노출. 명령 검증은 각 서비스 서버(mission_manager/safety_supervisor/velocity_arbiter)가 직접 수행하므로 여기서 재검증하지 않음(2026-09-04 GUI를 rosbridge_suite+roslibjs로 전환하며 축소된 역할, docs/06_GUI_HMI.md 8절)",
-      "implementation_note": "2026-09-07: heartbeat와 loopback GET 이력/사진 API 구현 초안. 인증 프록시, ACK 동기화, GUI 적용 미완료. pending_sync_count 기본 0을 동기화 완료로 해석하지 말 것. GUI는 사용자 확정대로 연동 코드만 준비."
-    },
-    {
-      "id": "unity_robot_ui",
-      "package": "unity_ui",
-      "module": "robot_ui",
-      "host": "limo",
-      "implementation": "planned",
-      "source": "unity_ui/robot_ui.py",
-      "executable": null,
-      "inputs": [],
-      "outputs": [],
-      "purpose": "로봇 부착 화면의 정적 HTML/JS/CSS 자산. rosbridge_suite(WebSocket, roslibjs)로 ROS 상태/사건을 직접 구독하고 web_video_server(MJPEG)로 카메라 영상을 표시하며, rclpy를 사용하는 ROS 노드가 아니다(2026-09-04 확정, PyQt에서 전환)"
-    },
-    {
-      "id": "unity_admin_ui",
-      "package": "unity_ui",
-      "module": "admin_ui",
-      "host": "admin_pc",
-      "implementation": "planned",
-      "source": "unity_ui/admin_ui.py",
-      "executable": null,
-      "inputs": [],
-      "outputs": [],
-      "purpose": "관제 PC 브라우저에서 여는 정적 HTML/JS/CSS 자산(다른 PC에서도 접속 가능해야 함). robot_ui와 같은 방식으로 rosbridge_suite/web_video_server를 사용하며 rclpy 노드가 아니다(2026-09-04 확정)"
+      "purpose": "로그인 기반 웹 대시보드 하나로 통합된 원격 조작·모니터링 노드(관리자용 :8080, 읽기전용 공개 :8081 자체 HTTP 서버 내장). 이전 계획이던 unity_robot_ui/unity_admin_ui(정적 자산+rosbridge_suite)와 ui_bridge(하트비트+이력 API)를 대체 - 2026-09-14 대시보드 구현으로 전환. 수동 조작은 /unity/cmd_vel_manual로만 발행(velocity_arbiter가 최종 중재), 미션 시작/취소는 /unity/mission/command 서비스, keepout 등록/해제는 /unity/navigation/execute_event_step·/unity/navigation/release_manual_keepout 서비스를 통해서만 수행 - 2026-09-16 자체 발행/저장 우회 제거.",
+      "implementation_note": "2026-09-16: 이전 unity_robot_ui/unity_admin_ui 계획은 이 노드로 흡수되어 별도 노드가 아니게 됨(두 항목 삭제). unity_ws에 테스트 인프라가 아직 없어 자동 빌드 검증은 안 됨 - 격리된 ROS_DOMAIN_ID에서 실제 라이브 동작(수동조작/미션/keepout 전부)은 확인 완료(대화기록.md 2026-09-16)."
     }
   ],
   "external_components": [

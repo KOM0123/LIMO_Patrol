@@ -191,8 +191,15 @@ class SafetySupervisor(Node):
             self._scan_seen = self._last_distance = None
             return  # Invalid observations cannot renew a clear-zone proof.
         self._scan_seen, self._last_distance = self._now(), distance
-        motion_mode = (self._latest_limo_status.raw.motion_mode
-                       if self._latest_limo_status is not None else -1)
+        if self._latest_limo_status is None:
+            # No base status yet (startup race: /scan often arrives before
+            # the first /unity/limo_status sample) - observing now would
+            # synthesize motion_mode=-1 as "unhealthy" from absent data and
+            # permanently latch a fault (self_check mirrors overall system
+            # readiness, which can never become true while safety itself is
+            # latched - see 대화기록.md 2026-09-16). Wait for real data.
+            return
+        motion_mode = self._latest_limo_status.raw.motion_mode
         self._model.observe(
             now=self._now(), healthy=determine_healthy(
                 self._latest_limo_status),

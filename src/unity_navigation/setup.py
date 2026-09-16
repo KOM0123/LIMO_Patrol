@@ -37,5 +37,7 @@ setup(
     entry_points={'console_scripts': [
         'unity_navigation_adapter = '
         'unity_navigation.navigation_adapter:main',
+        'unity_waypoint_recorder = '
+        'unity_navigation.waypoint_recorder:main',
     ]},
 )

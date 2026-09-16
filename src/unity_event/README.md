@@ -22,8 +22,8 @@ config/event_response_contract.yaml은 1~5번과 열린 제어반 예외를 담�
 ExecuteEventStep과 EventResponseState 자료형은 생성되지만 Event Manager 실행기는
 아직 없다. 사진/로그 저장, 제한 구역 적용과 우회를 실제 수행한 것으로 해석하지 않는다.
 
-config/file_log_contract.yaml은 JSONL 추가 기록과 GUI 시작 시 재조회 계약이다.
-SQL 스키마와 전용 테스트는 제거했다. GUI는 사건 ID별 최신 상태와 이력을 복원하고
+config/file_log_contract.yaml은 JSONL 원본 추가 기록과 GUI 시작 시 재조회 계약이다.
+GUI는 조회·검색용 SQLite DB를 별도로 사용할 수 있다. 사건 ID별 최신 상태와 이력을 복원하고
 과거 제어 명령은 재실행하지 않는다. FileLogStore와 GUI용 HistoryLoader는
 임시 파일로 검증했지만 Event Manager와 화면에 연결하지 않았다.
 실제 저장 규칙과 남은 구현은 docs/15_STORAGE_CONFIG.md를 참고한다.

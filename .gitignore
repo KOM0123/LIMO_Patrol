@@ -18,6 +18,7 @@
 *.bag
 *.bag.active
 *.mcap
+*.pcd
 
 # Runtime records and local credentials
 runtime_data/

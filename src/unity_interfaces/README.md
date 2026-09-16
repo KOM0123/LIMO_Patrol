@@ -99,14 +99,14 @@ ExecuteEventStep의 accepted와 EventResponseState의 실제 완료 상태는 �
 전체 검증:
 
 ```bash
-bash /home/lyn/Teamproject2/scripts/check_unity_workspace.sh
+bash <project-root>/scripts/check_unity_workspace.sh
 ```
 
 생성된 타입 확인:
 
 ```bash
 source /opt/ros/humble/setup.bash
-source /home/lyn/Teamproject2/unity_ws/install/local_setup.bash
+source <project-root>/unity_ws/install/local_setup.bash
 ros2 interface show unity_interfaces/msg/LimoStatusSnapshot
 ros2 interface show unity_interfaces/srv/MissionCommand
 ```

@@ -2,7 +2,7 @@
 
 import pytest
 
-from unity_navigation.keepout_core import KeepoutRegistry
+from unity_navigation.keepout_core import KeepoutRegistry, KeepoutZone, MAX_RADIUS_M
 
 
 def test_register_returns_a_new_zone_with_configured_radius():
@@ -71,3 +71,55 @@ def test_rejects_empty_event_id():
     registry = KeepoutRegistry(default_radius_m=0.5)
     with pytest.raises(ValueError):
         registry.register(event_id='', map_position={'x': 0.0, 'y': 0.0})
+
+
+def test_register_with_radius_override_larger_than_default_is_used():
+    registry = KeepoutRegistry(default_radius_m=0.46)
+    zone = registry.register(event_id='e1', map_position={'x': 0.0, 'y': 0.0},
+                             radius_m=1.2)
+    assert zone.radius_m == 1.2
+
+
+def test_register_radius_override_is_floored_to_the_default():
+    """A detection's own estimate must never shrink a zone below the
+    general safety minimum - it can only make it larger."""
+    registry = KeepoutRegistry(default_radius_m=0.46)
+    zone = registry.register(event_id='e1', map_position={'x': 0.0, 'y': 0.0},
+                             radius_m=0.1)
+    assert zone.radius_m == 0.46
+
+
+def test_register_radius_override_is_capped_at_max_radius():
+    registry = KeepoutRegistry(default_radius_m=0.46)
+    zone = registry.register(event_id='e1', map_position={'x': 0.0, 'y': 0.0},
+                             radius_m=999.0)
+    assert zone.radius_m == MAX_RADIUS_M
+
+
+def test_register_rejects_non_positive_radius_override():
+    registry = KeepoutRegistry(default_radius_m=0.46)
+    with pytest.raises(ValueError):
+        registry.register(event_id='e1', map_position={'x': 0.0, 'y': 0.0},
+                          radius_m=0.0)
+
+
+def test_restore_accepts_a_zone_with_a_larger_than_default_radius():
+    registry = KeepoutRegistry(default_radius_m=0.46)
+    zone = KeepoutZone('z1', 'e1', {'x': 0.0, 'y': 0.0, 'z': 0.0}, 1.0)
+    restored = registry.restore(zone)
+    assert restored.radius_m == 1.0
+    assert registry.zone('z1') == restored
+
+
+def test_restore_rejects_a_zone_with_radius_below_the_configured_default():
+    registry = KeepoutRegistry(default_radius_m=0.46)
+    zone = KeepoutZone('z1', 'e1', {'x': 0.0, 'y': 0.0, 'z': 0.0}, 0.2)
+    with pytest.raises(ValueError):
+        registry.restore(zone)
+
+
+def test_restore_rejects_a_zone_with_radius_above_max_radius():
+    registry = KeepoutRegistry(default_radius_m=0.46)
+    zone = KeepoutZone('z1', 'e1', {'x': 0.0, 'y': 0.0, 'z': 0.0}, MAX_RADIUS_M + 1)
+    with pytest.raises(ValueError):
+        registry.restore(zone)

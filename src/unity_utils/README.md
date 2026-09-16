@@ -72,9 +72,9 @@ bringup 자동 연결과 systemd 등록도 아직 하지 않는다.
 
 ```bash
 source /opt/ros/humble/setup.bash
-source /home/lyn/Teamproject2/unity_ws/install/local_setup.bash
+source <project-root>/unity_ws/install/local_setup.bash
 ros2 run unity_utils unity_limo_status_adapter --ros-args \
-  --params-file /home/lyn/Teamproject2/unity_ws/install/unity_utils/share/unity_utils/config/limo_status_adapter.yaml
+  --params-file <project-root>/unity_ws/install/unity_utils/share/unity_utils/config/limo_status_adapter.yaml
 ```
 
 토픽 변경은 표준 ROS remap을 사용한다. 기존 vendor 토픽은 변경하지 않는다.
@@ -82,7 +82,7 @@ ros2 run unity_utils unity_limo_status_adapter --ros-args \
 ## 리모 없이 검증
 
 ```bash
-bash /home/lyn/Teamproject2/scripts/check_unity_workspace.sh
+bash <project-root>/scripts/check_unity_workspace.sh
 ```
 
 테스트는 생성된 ROS 메시지를 사용하지만 노드 경계를 모의 객체로 대체하며 DDS를

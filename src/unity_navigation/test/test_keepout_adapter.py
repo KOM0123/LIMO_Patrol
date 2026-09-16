@@ -6,9 +6,11 @@ from types import SimpleNamespace
 from builtin_interfaces.msg import Time
 from nav_msgs.msg import OccupancyGrid
 from unity_interfaces.msg import Event, EventArray
-from unity_interfaces.srv import ExecuteEventStep
+from unity_interfaces.srv import ExecuteEventStep, ReleaseManualKeepout
 from unity_navigation.keepout_core import KeepoutRegistry
-from unity_navigation.keepout_filter_adapter import KeepoutFilterAdapter
+from unity_navigation.keepout_filter_adapter import (
+    KeepoutFilterAdapter, MANUAL_EVENT_PREFIX)
+import unity_navigation.keepout_filter_adapter as keepout_adapter_module
 
 
 def adapter():
@@ -149,3 +151,95 @@ def test_stale_cleared_cannot_remove_reactivated_event_zone():
     stale.events[0].header.stamp.sec = 10
     KeepoutFilterAdapter.on_events(node, stale)
     assert node.registry.zone(zone.zone_id) == zone
+
+
+def test_zone_radius_m_from_request_is_used_for_the_zone():
+    node, _ = adapter()
+    KeepoutFilterAdapter.on_map(node, map_message())
+    message = request()
+    message.zone_radius_m = 1.5
+    response = KeepoutFilterAdapter.on_request(
+        node, message, ExecuteEventStep.Response())
+    assert response.accepted
+    zone = node.registry.latest_zone_for_event('e1')
+    assert zone.radius_m == 1.5
+
+
+def test_zero_zone_radius_m_falls_back_to_configured_default():
+    node, _ = adapter()  # default_radius_m=.2
+    KeepoutFilterAdapter.on_map(node, map_message())
+    response = KeepoutFilterAdapter.on_request(
+        node, request(), ExecuteEventStep.Response())
+    assert response.accepted
+    zone = node.registry.latest_zone_for_event('e1')
+    assert zone.radius_m == .2
+
+
+def test_release_manual_removes_a_manual_zone():
+    node, outputs = adapter()
+    KeepoutFilterAdapter.on_map(node, map_message())
+    zone = node.registry.register(
+        event_id=f'{MANUAL_EVENT_PREFIX}abc', map_position={'x': 1., 'y': 1.})
+    before = len(outputs)
+    response = KeepoutFilterAdapter.on_release_manual(
+        node, ReleaseManualKeepout.Request(zone_id=zone.zone_id, actor='admin'),
+        ReleaseManualKeepout.Response())
+    assert response.released
+    assert node.registry.zone(zone.zone_id) is None
+    assert node.journal.calls[-1] == ('RELEASE', zone)
+    assert len(outputs) == before + 2  # filter info and mask republished
+
+
+def test_release_manual_refuses_a_real_hazard_zone():
+    node, _ = adapter()
+    KeepoutFilterAdapter.on_map(node, map_message())
+    zone = node.registry.register(
+        event_id='real-hazard-1', map_position={'x': 1., 'y': 1.})
+    response = KeepoutFilterAdapter.on_release_manual(
+        node, ReleaseManualKeepout.Request(zone_id=zone.zone_id, actor='admin'),
+        ReleaseManualKeepout.Response())
+    assert not response.released
+    assert response.message == 'NOT_A_MANUAL_ZONE'
+    assert node.registry.zone(zone.zone_id) is not None
+
+
+def test_release_manual_unknown_zone_is_reported():
+    node, _ = adapter()
+    response = KeepoutFilterAdapter.on_release_manual(
+        node, ReleaseManualKeepout.Request(zone_id='ghost', actor='admin'),
+        ReleaseManualKeepout.Response())
+    assert not response.released
+    assert response.message == 'ZONE_NOT_FOUND'
+
+
+def test_main_does_not_shutdown_an_already_stopped_context(monkeypatch):
+    calls = []
+    fake_node = SimpleNamespace(
+        journal=SimpleNamespace(close=lambda: calls.append('close')),
+        destroy_node=lambda: calls.append('destroy'))
+    monkeypatch.setattr(
+        keepout_adapter_module, 'KeepoutFilterAdapter', lambda: fake_node)
+    monkeypatch.setattr(keepout_adapter_module.rclpy, 'init', lambda args=None: None)
+    monkeypatch.setattr(keepout_adapter_module.rclpy, 'spin', lambda node: None)
+    monkeypatch.setattr(keepout_adapter_module.rclpy, 'ok', lambda: False)
+    monkeypatch.setattr(
+        keepout_adapter_module.rclpy, 'shutdown',
+        lambda: calls.append('shutdown'))
+    keepout_adapter_module.main()
+    assert calls == ['close', 'destroy']
+
+
+def test_main_treats_keyboard_interrupt_as_clean_stop(monkeypatch):
+    calls = []
+    fake_node = SimpleNamespace(
+        journal=SimpleNamespace(close=lambda: calls.append('close')),
+        destroy_node=lambda: calls.append('destroy'))
+    monkeypatch.setattr(
+        keepout_adapter_module, 'KeepoutFilterAdapter', lambda: fake_node)
+    monkeypatch.setattr(keepout_adapter_module.rclpy, 'init', lambda args=None: None)
+    monkeypatch.setattr(
+        keepout_adapter_module.rclpy, 'spin',
+        lambda node: (_ for _ in ()).throw(KeyboardInterrupt()))
+    monkeypatch.setattr(keepout_adapter_module.rclpy, 'ok', lambda: False)
+    keepout_adapter_module.main()
+    assert calls == ['close', 'destroy']

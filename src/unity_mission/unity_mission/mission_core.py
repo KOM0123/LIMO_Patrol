@@ -27,6 +27,7 @@ def _text(value, *, allow_empty=False):
 
 
 COMMANDS = ('START', 'PAUSE', 'RESUME', 'CANCEL', 'RETURN')
+WAYPOINT_COMMAND_PREFIX = 'waypoint:'
 # Ordinary LiDAR obstacle stop/replan; distinct from a latched hazard.
 # 2026-09-04 policy (docs/04_SD.md section 7/8): only ESTOP/FAULT latches
 # require administrator release, obstacle STOPPED can auto-clear.
@@ -172,6 +173,7 @@ class MissionModel:
         self._state = 'SELF_CHECK'
         self._trajectory_id = ''
         self._sequence = []
+        self._one_shot = False
         self._index = -1
         self._loops = 0
         self._error_code = ''
@@ -248,7 +250,17 @@ class MissionModel:
             return CommandResult(
                 result_code='INVALID_STATE', current_state=self._state,
                 message='START requires READY or PAUSED')
-        if trajectory_id not in self._catalog.trajectories:
+        one_shot = trajectory_id.startswith(WAYPOINT_COMMAND_PREFIX)
+        if one_shot:
+            waypoint_id = trajectory_id[len(WAYPOINT_COMMAND_PREFIX):]
+            if waypoint_id not in self._catalog.waypoints:
+                return CommandResult(
+                    result_code='UNKNOWN_WAYPOINT', current_state=self._state,
+                    message=f'no waypoint {waypoint_id}')
+            sequence = [waypoint_id]
+        elif trajectory_id in self._catalog.trajectories:
+            sequence = list(self._catalog.trajectories[trajectory_id])
+        else:
             return CommandResult(
                 result_code='UNKNOWN_TRAJECTORY', current_state=self._state,
                 message=f'no trajectory {trajectory_id}')
@@ -259,7 +271,8 @@ class MissionModel:
                 message='battery at or below return threshold')
         # 2026-09-04 D-04: PAUSED + new trajectory cancels the old pause.
         self._trajectory_id = trajectory_id
-        self._sequence = list(self._catalog.trajectories[trajectory_id])
+        self._sequence = sequence
+        self._one_shot = one_shot
         self._index = -1
         self._retries = 0
         self._retry_at = None
@@ -355,6 +368,9 @@ class MissionModel:
             return
         self._pending_goal = None
         self._awaiting_result = False
+        if self._one_shot:
+            self._reset_to_ready()
+            return
         self._state = 'INSPECTING'
 
     def inspection_complete(self, *, now):
@@ -447,6 +463,7 @@ class MissionModel:
     def _reset_to_ready(self):
         self._trajectory_id = ''
         self._sequence = []
+        self._one_shot = False
         self._index = -1
         self._pending_goal = None
         self._awaiting_result = False

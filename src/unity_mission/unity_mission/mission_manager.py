@@ -30,9 +30,11 @@ mission_core.py itself; see test/test_mission_manager_helpers.py.
 
 import copy
 import time
+from pathlib import Path
 
 import rclpy
 import yaml
+from ament_index_python.packages import get_package_share_directory
 from rclpy.action import ActionClient
 from rclpy.node import Node
 from rclpy.clock import Clock, ClockType
@@ -51,6 +53,19 @@ from unity_mission.mission_core import MissionModel, load_catalog
 from unity_mission.detour_runtime import DetourRuntime
 
 IMPLEMENTATION_STATUS = 'implemented_build_verified'
+
+
+def resolve_catalog_path(value):
+    """Resolve a portable package:// URI or return a normal filesystem path."""
+    prefix = 'package://'
+    if not value.startswith(prefix):
+        return value
+    package_and_path = value[len(prefix):].split('/', 1)
+    if len(package_and_path) != 2 or not all(package_and_path):
+        raise RuntimeError(f'invalid package URI: {value}')
+    package_name, relative_path = package_and_path
+    candidate = Path(get_package_share_directory(package_name), relative_path)
+    return str(candidate)
 
 
 def decide_event_step_outcome(step, mission_state):
@@ -147,7 +162,7 @@ class MissionManager(Node):
             raise RuntimeError(
                 f'{self.get_name()}: required parameter "{name}" was not '
                 'set.')
-        return value
+        return resolve_catalog_path(value)
 
     def _load_catalog(self, waypoint_file, trajectory_file):
         with open(waypoint_file, encoding='utf-8') as handle:

@@ -16,7 +16,7 @@ from unity_event.file_log import (
 LOCALIZED = {
     'header': HEADER, 'detection': REFERENCE, 'class_id': str,
     'confidence': float, 'map_position': POINT, 'location_valid': bool,
-    'location_quality': str, 'reason_code': str,
+    'location_quality': str, 'reason_code': str, 'extent_radius_m': float,
 }
 TERMINAL = {'CLEARED', 'FALSE_POSITIVE'}
 

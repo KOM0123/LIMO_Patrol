@@ -1,7 +1,10 @@
 """Nav2 Keepout Filter mask bridge with observed global-costmap completion.
 
-This does not claim that a DDS publish alone applies a zone. Automatic release
-and authenticated administrative release are not enabled in this adapter yet.
+This does not claim that a DDS publish alone applies a zone. Manual release
+(via ReleaseManualKeepout) is only enabled for zones registered through the
+manual path itself (event_id prefixed "manual-") - a zone tied to a real
+detected hazard can only clear through the normal event lifecycle
+(on_events()'s status -> CLEARED auto-release), never an ad-hoc admin call.
 """
 
 import copy
@@ -16,10 +19,17 @@ from rclpy.node import Node
 from rclpy.qos import DurabilityPolicy, QoSProfile
 from rosidl_runtime_py.convert import message_to_ordereddict
 from unity_interfaces.msg import EventArray, EventResponseState
-from unity_interfaces.srv import ExecuteEventStep
+from unity_interfaces.srv import ExecuteEventStep, ReleaseManualKeepout
 from unity_navigation.keepout_core import KeepoutRegistry
 from unity_navigation.keepout_journal import KeepoutJournal
 from unity_navigation.mask_core import circle_cells, costmap_covers, Grid, rasterize
+
+
+# event_id prefix a manual (dashboard-originated) REGISTER_KEEPOUT request
+# must use, so ReleaseManualKeepout can tell those zones apart from ones
+# tied to a real detected hazard (which must only clear through the normal
+# event lifecycle, never this service).
+MANUAL_EVENT_PREFIX = 'manual-'
 
 
 def grid_from_message(message):
@@ -79,6 +89,9 @@ class KeepoutFilterAdapter(Node):
         self.create_subscription(EventArray, '/unity/events', self.on_events, 10)
         self.create_service(ExecuteEventStep, '/unity/navigation/execute_event_step',
                             self.on_request)
+        self.create_service(ReleaseManualKeepout,
+                            '/unity/navigation/release_manual_keepout',
+                            self.on_release_manual)
         self.create_timer(.1, self.tick, clock=Clock(clock_type=ClockType.STEADY_TIME))
 
     def on_map(self, message):
@@ -138,19 +151,24 @@ class KeepoutFilterAdapter(Node):
             return response
         try:
             point = request.location.point
-            cells = circle_cells(self.grid, point.x, point.y, self.registry._radius)
             position = dict(x=point.x, y=point.y, z=point.z)
             zone = self.registry.latest_zone_for_event(request.event_id)
             if zone is not None and zone.map_position != position:
                 raise ValueError('ACTIVE_EVENT_KEEPOUT_LOCATION_CHANGED')
             if zone is None:
+                # 0.0 means "no estimate" - fall through to the registry's
+                # configured default rather than a zero-size zone.
+                radius_m = (request.zone_radius_m
+                           if request.zone_radius_m > 0 else None)
                 zone = self.registry.register(event_id=request.event_id,
-                                              map_position=position)
+                                              map_position=position,
+                                              radius_m=radius_m)
                 try:
                     self.journal.append('REGISTER', zone)
                 except Exception:
                     self.registry.release(zone.zone_id)
                     raise
+            cells = circle_cells(self.grid, point.x, point.y, zone.radius_m)
             stamp_ns = self.publish_mask()
         except (OSError, RuntimeError, ValueError, TypeError) as exc:
             response.result_code, response.message = 'MASK_REJECTED', str(exc)
@@ -192,6 +210,30 @@ class KeepoutFilterAdapter(Node):
         if changed and self.map is not None and not self.map_changed:
             self.publish_mask()
 
+    def on_release_manual(self, request, response):
+        """Release a zone the dashboard registered - never a real hazard's."""
+        if not request.zone_id or not request.actor:
+            response.message = 'INVALID_REQUEST'
+            return response
+        zone = self.registry.zone(request.zone_id)
+        if zone is None:
+            response.message = 'ZONE_NOT_FOUND'
+            return response
+        if not zone.event_id.startswith(MANUAL_EVENT_PREFIX):
+            response.message = 'NOT_A_MANUAL_ZONE'
+            return response
+        try:
+            self.journal.append('RELEASE', zone)
+            self.registry.release(zone.zone_id)
+        except Exception as exc:  # noqa: B902
+            response.message = 'KEEPOUT_RELEASE_FAILED: ' + str(exc)
+            return response
+        if self.map is not None and not self.map_changed:
+            self.publish_mask()
+        response.released = True
+        response.message = f'released by {request.actor}'
+        return response
+
     def on_costmap(self, message):
         try:
             grid = grid_from_message(message)
@@ -231,9 +273,13 @@ def main(args=None):
     node = None
     try:
         node = KeepoutFilterAdapter()
-        rclpy.spin(node)
+        try:
+            rclpy.spin(node)
+        except KeyboardInterrupt:
+            pass
     finally:
         if node is not None:
             node.journal.close()
             node.destroy_node()
-        rclpy.shutdown()
+        if rclpy.ok():
+            rclpy.shutdown()

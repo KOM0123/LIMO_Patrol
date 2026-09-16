@@ -12,7 +12,6 @@ const logOutput = document.querySelector('#logOutput');
 const saveLog = document.querySelector('#saveLog');
 const clearLog = document.querySelector('#clearLog');
 const toggleLog = document.querySelector('#toggleLog');
-const waypointSelect = document.querySelector('#waypointSelect');
 const trajectorySelect = document.querySelector('#trajectorySelect');
 const missionApply = document.querySelector('#missionApply');
 const missionSelectionState = document.querySelector('#missionSelectionState');
@@ -168,38 +167,76 @@ updateClock();setInterval(updateClock,1000);
 
 function notify(title, detail){toast.querySelector('b').textContent=title;toast.querySelector('small').textContent=detail;toast.classList.add('show');clearTimeout(notify.timer);notify.timer=setTimeout(()=>toast.classList.remove('show'),2600)}
 
+let availableTrajectories=[];
+let availableWaypoints=[];
+let missionCatalog=null;
 function formatMissionSelection(){
-  if(waypointSelect.value)return `Waypoint ${waypointSelect.value.padStart(2,'0')}`;
-  if(trajectorySelect.value)return `Trajectory ${trajectorySelect.value.padStart(2,'0')}`;
-  return '경로를 선택하세요';
+  if(!trajectorySelect.value)return '경로 또는 Waypoint를 선택하세요';
+  return trajectorySelect.value.startsWith('waypoint:')
+    ?`Waypoint: ${trajectorySelect.value.slice('waypoint:'.length)}`
+    :`Trajectory: ${trajectorySelect.value}`;
 }
-function updateMissionSelection(changedSelect){
-  if(changedSelect===waypointSelect&&waypointSelect.value)trajectorySelect.value='';
-  if(changedSelect===trajectorySelect&&trajectorySelect.value)waypointSelect.value='';
-  const hasSelection=Boolean(waypointSelect.value||trajectorySelect.value);
+function updateMissionSelection(){
+  const hasSelection=Boolean(trajectorySelect.value);
   missionApply.disabled=!hasSelection;
-  missionSelectionState.textContent=hasSelection?'변경 사항 있음':'설정 대기';
+  missionSelectionState.textContent=hasSelection?`${formatMissionSelection()} · 적용 대기`:'설정 대기';
   missionSelectionState.classList.remove('applied');
+  window.dispatchEvent(new CustomEvent('limo-mission-preview',{detail:{target_id:trajectorySelect.value}}));
+}
+function populateTrajectorySelect(names,waypoints){
+  const previous=trajectorySelect.value;
+  trajectorySelect.innerHTML='';
+  const empty=document.createElement('option');
+  empty.value='';empty.textContent=(names.length||waypoints.length)?'선택 안 함':'등록된 경로 없음';
+  trajectorySelect.appendChild(empty);
+  const routeGroup=document.createElement('optgroup');routeGroup.label='순찰 경로';
+  for(const name of names){
+    const option=document.createElement('option');
+    option.value=name;option.textContent=name;
+    routeGroup.appendChild(option);
+  }
+  if(names.length)trajectorySelect.appendChild(routeGroup);
+  const waypointGroup=document.createElement('optgroup');waypointGroup.label='단일 Waypoint';
+  for(const name of waypoints){const option=document.createElement('option');option.value=`waypoint:${name}`;option.textContent=name;waypointGroup.appendChild(option)}
+  if(waypoints.length)trajectorySelect.appendChild(waypointGroup);
+  const restore=trajectorySelect.dataset.restore;
+  if(restore){delete trajectorySelect.dataset.restore;}
+  const values=[...names,...waypoints.map(name=>`waypoint:${name}`)];
+  trajectorySelect.value=values.includes(previous)?previous:(restore&&values.includes(restore)?restore:'');
+  trajectorySelect.disabled=!values.length;
+  updateMissionSelection();
+}
+async function refreshTrajectoryCatalog(){
+  try{
+    const response=await fetch('/api/mission/catalog',{signal:AbortSignal.timeout(2000)});
+    if(!response.ok)throw new Error('catalog unavailable');
+    const payload=await response.json();
+    const names=Array.isArray(payload.trajectories)?payload.trajectories:[];
+    const waypointNames=payload.waypoints&&typeof payload.waypoints==='object'?Object.keys(payload.waypoints):[];
+    const changed=JSON.stringify(names)!==JSON.stringify(availableTrajectories)||JSON.stringify(waypointNames)!==JSON.stringify(availableWaypoints)||JSON.stringify(payload)!==JSON.stringify(missionCatalog);
+    if(changed){
+      availableTrajectories=names;
+      availableWaypoints=waypointNames;
+      missionCatalog=payload;
+      window.LIMO_MISSION_CATALOG=payload;
+      populateTrajectorySelect(names,waypointNames);
+      window.dispatchEvent(new CustomEvent('limo-mission-catalog',{detail:payload}));
+    }
+  }catch(error){
+    if(availableTrajectories.length||availableWaypoints.length){availableTrajectories=[];availableWaypoints=[];missionCatalog=null;populateTrajectorySelect([],[]);}
+  }
 }
 try{
   const savedMission=JSON.parse(localStorage.getItem('limo-mission-selection')||'null');
-  if(savedMission){
-    waypointSelect.value=savedMission.mode==='waypoint'?String(savedMission.id||savedMission.waypoint||''):'';
-    trajectorySelect.value=savedMission.mode==='trajectory'?String(savedMission.id||savedMission.trajectory||''):'';
-    if(waypointSelect.value||trajectorySelect.value){
-      missionSelectionState.textContent=formatMissionSelection();
-      missionSelectionState.classList.add('applied');
-    }
-  }
+  if(savedMission&&savedMission.trajectory_id)trajectorySelect.dataset.restore=savedMission.trajectory_id;
 }catch(error){}
-missionApply.disabled=!(waypointSelect.value||trajectorySelect.value);
-waypointSelect.addEventListener('change',()=>updateMissionSelection(waypointSelect));
-trajectorySelect.addEventListener('change',()=>updateMissionSelection(trajectorySelect));
+refreshTrajectoryCatalog();
+setInterval(refreshTrajectoryCatalog,5000);
+missionApply.disabled=!trajectorySelect.value;
+trajectorySelect.addEventListener('change',updateMissionSelection);
 missionApply.addEventListener('click',()=>{
-  if(!waypointSelect.value&&!trajectorySelect.value)return;
-  const mode=waypointSelect.value?'waypoint':'trajectory';
-  const id=Number(mode==='waypoint'?waypointSelect.value:trajectorySelect.value);
-  const detail={mode,id,waypoint:mode==='waypoint'?id:null,trajectory:mode==='trajectory'?id:null};
+  if(!trajectorySelect.value)return;
+  const detail={trajectory_id:trajectorySelect.value};
   try{localStorage.setItem('limo-mission-selection',JSON.stringify(detail));}catch(error){}
   missionSelectionState.textContent=formatMissionSelection();
   missionSelectionState.classList.remove('applied');
@@ -223,7 +260,7 @@ function showPublicRestriction(feature){
 }
 
 if(isPublicDashboard){
-  const restrictedSelector='.direction,#stopButton,#speedDown,#speedUp,#speed,#emergency,#snapshotButton,#saveLog,#clearLog,#logoutButton,#waypointSelect,#trajectorySelect,#missionApply,#toggleKeepout,#keepoutAddMode,#keepoutDeleteMode,#closeKeepoutEditor,a[href="/blackbox.html"]';
+  const restrictedSelector='.direction,#stopButton,#speedDown,#speedUp,#speed,#emergency,#manualToggle,#snapshotButton,#saveLog,#clearLog,#logoutButton,#trajectorySelect,#missionApply,#toggleKeepout,#keepoutAddMode,#keepoutDeleteMode,#closeKeepoutEditor,a[href="/blackbox.html"]';
   document.addEventListener('click',event=>{
     const target=event.target.closest(restrictedSelector);
     if(!target)return;

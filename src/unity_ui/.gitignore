@@ -1,6 +1,6 @@
 # Local credentials and runtime data must never be committed.
 config/credentials.json
-config/*-initial-login.txt
+config/*initial-login.txt
 data/
 blackbox/
 logs/

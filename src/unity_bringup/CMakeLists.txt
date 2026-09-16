@@ -6,7 +6,7 @@ find_package(ament_cmake REQUIRED)
 install(FILES README.md DESTINATION share/${PROJECT_NAME})
 
 install(
-  DIRECTORY config launch systemd
+  DIRECTORY config launch
   DESTINATION share/${PROJECT_NAME}
   PATTERN ".gitkeep" EXCLUDE
   PATTERN "__pycache__" EXCLUDE

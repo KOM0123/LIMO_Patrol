@@ -1,0 +1,11 @@
+# Releases a keepout zone that was registered through the manual (dashboard)
+# path only - identified by KeepoutRegistry giving it an event_id prefixed
+# "manual-". A zone whose event_id does NOT have that prefix (i.e. one
+# registered from a real detected hazard) must be refused: those clear only
+# through the normal event lifecycle (status -> CLEARED), never an ad-hoc
+# admin button.
+string zone_id
+string actor
+---
+bool released false
+string message

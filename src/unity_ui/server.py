@@ -20,7 +20,7 @@ from urllib.parse import urlsplit
 from auth import Auth
 
 import rclpy
-from geometry_msgs.msg import PoseWithCovarianceStamped, Twist
+from geometry_msgs.msg import PoseWithCovarianceStamped, TwistStamped
 from keepout_manager import KeepoutManager
 from limo_msgs.msg import LimoStatus
 from patrol_limo import MissionConfigError, PatrolLimo
@@ -336,11 +336,13 @@ class Telemetry:
 class Drive(Node):
     def __init__(self, database):
         super().__init__('unity_ui_bridge')
-        self.publisher = self.create_publisher(Twist, '/cmd_vel', 10)
+        self.publisher = self.create_publisher(
+            TwistStamped, '/unity/cmd_vel_manual', 10)
         self.initial_pose_publisher = self.create_publisher(
             PoseWithCovarianceStamped, '/initialpose', 10)
         self.lock = threading.Lock()
         self.command = (0.0, 0.0)
+        self.manual_enabled = False
         self.deadline = 0.0
         self.active = False
         self.create_timer(0.05, self.tick)
@@ -602,6 +604,18 @@ class Drive(Node):
             self.deadline = time.monotonic() + 0.4
             self.active = True
 
+    def set_manual_enabled(self, enabled):
+        with self.lock:
+            self.manual_enabled = bool(enabled)
+            if not self.manual_enabled:
+                self.command = (0.0, 0.0)
+                self.active = True
+                self.deadline = time.monotonic() + 0.4
+
+    def is_manual_enabled(self):
+        with self.lock:
+            return self.manual_enabled
+
     def set_initial_pose(self, x, y, yaw):
         msg = PoseWithCovarianceStamped()
         msg.header.stamp = self.get_clock().now().to_msg()
@@ -620,9 +634,10 @@ class Drive(Node):
         with self.lock:
             if not self.active:
                 return
-            msg = Twist()
+            msg = TwistStamped()
+            msg.header.stamp = self.get_clock().now().to_msg()
             if time.monotonic() < self.deadline:
-                msg.linear.x, msg.angular.z = self.command
+                msg.twist.linear.x, msg.twist.angular.z = self.command
             else:
                 self.active = False
             self.publisher.publish(msg)
@@ -779,11 +794,14 @@ class Handler(SimpleHTTPRequestHandler):
             self.wfile.write(image)
         elif self.path == '/api/status':
             self.respond(200, {'subscribers': drive.publisher.get_subscription_count(),
-                               'topic': '/cmd_vel', 'battery': drive.battery_status(),
+                               'topic': '/unity/cmd_vel_manual', 'battery': drive.battery_status(),
+                               'manual_enabled': drive.is_manual_enabled(),
                                'network': network.status(), 'map': drive.map_status(),
                                'telemetry': drive.telemetry_status(),
                                'mission': patrol.status(),
                                'keepout': keepout.status()})
+        elif self.path == '/api/mission/catalog':
+            self.respond(200, patrol.catalog())
         elif self.path == '/api/me':
             session = auth.session(self.headers)
             self.respond(200, {'username': session['username'], 'role': session['role']})
@@ -919,6 +937,16 @@ class Handler(SimpleHTTPRequestHandler):
             drive.set_command(0.0, 0.0)
             self.respond(200, {'ok': True, 'mission': patrol.status()})
             return
+        if self.path in ('/api/drive/enable', '/api/drive/disable'):
+            if not auth.can_control(self.headers):
+                self.respond(403, {'error': 'administrator role required'})
+                return
+            drive.set_manual_enabled(self.path == '/api/drive/enable')
+            system_log.append(
+                'WARN' if self.path == '/api/drive/enable' else 'SUCCESS',
+                f"수동 제어 {'활성화' if self.path == '/api/drive/enable' else '비활성화'}")
+            self.respond(200, {'ok': True, 'manual_enabled': drive.is_manual_enabled()})
+            return
         if self.path == '/api/keepout':
             if not auth.can_control(self.headers):
                 self.respond(403, {'error': 'administrator role required'})
@@ -930,11 +958,11 @@ class Handler(SimpleHTTPRequestHandler):
                     raise ValueError()
                 data = json.loads(self.rfile.read(size))
                 zone = keepout.add_zone(
-                    data['x'], data['y'], data.get('size_m', 0.4))
+                    data['x'], data['y'], data.get('radius_m'))
                 system_log.append(
                     'WARN',
-                    f"이동 금지 구역 추가 · x={zone['center_x']}, y={zone['center_y']}")
-                self.respond(201, {
+                    f"이동 금지 구역 등록 요청 · x={zone['center_x']}, y={zone['center_y']}")
+                self.respond(202, {
                     'ok': True, 'zone': zone, 'keepout': keepout.status()})
             except RuntimeError as error:
                 self.respond(409, {'error': str(error)})
@@ -953,15 +981,11 @@ class Handler(SimpleHTTPRequestHandler):
                 if not 0 < size <= 256:
                     raise ValueError()
                 data = json.loads(self.rfile.read(size))
-                mode = data.get('mode')
-                mission_id = int(data.get('id'))
-                if mode not in {'waypoint', 'trajectory'} or not 1 <= mission_id <= 1000:
+                trajectory_id = data.get('trajectory_id')
+                if not isinstance(trajectory_id, str) or not trajectory_id:
                     raise ValueError()
                 drive.set_command(0.0, 0.0)
-                if mode == 'waypoint':
-                    patrol.start_waypoint(mission_id)
-                else:
-                    patrol.start_trajectory(mission_id)
+                patrol.start_trajectory(trajectory_id)
                 self.respond(202, {'ok': True, 'mission': patrol.status()})
             except MissionConfigError as error:
                 self.respond(409, {'error': str(error)})
@@ -989,7 +1013,10 @@ class Handler(SimpleHTTPRequestHandler):
                 self.respond(403, {'error': 'administrator role required'})
                 return
             if (linear or angular) and drive.publisher.get_subscription_count() == 0:
-                self.respond(409, {'error': '/cmd_vel subscriber unavailable'})
+                self.respond(409, {'error': '/unity/cmd_vel_manual subscriber unavailable'})
+                return
+            if (linear or angular) and not drive.is_manual_enabled():
+                self.respond(409, {'error': 'manual control is disabled'})
                 return
             if linear or angular:
                 patrol.cancel()
@@ -1022,12 +1049,14 @@ class Handler(SimpleHTTPRequestHandler):
                     raise ValueError()
                 removed = keepout.remove_zone(zone_id)
                 system_log.append(
-                    'SUCCESS', f"이동 금지 구역 삭제 · {removed['id']}")
+                    'SUCCESS', f"이동 금지 구역 삭제 · {removed['zone_id']}")
                 self.respond(200, {
                     'ok': True, 'removed': removed,
                     'keepout': keepout.status()})
             except KeyError as error:
                 self.respond(404, {'error': str(error.args[0])})
+            except RuntimeError as error:
+                self.respond(409, {'error': str(error)})
             except (ValueError, TypeError, json.JSONDecodeError):
                 self.respond(400, {'error': 'invalid keepout delete request'})
             return
