@@ -1,5 +1,5 @@
 #!/usr/bin/env python3
-"""ROS2 이미지 토픽을 구독하고 YOLO11n TensorRT 추론을 실행한다."""
+"""ROS2 이미지 토픽을 구독하고 YOLOv8n TensorRT 추론을 실행한다."""
 
 import json
 import threading
@@ -26,7 +26,7 @@ class LimoYoloDetector(Node):
         self.declare_parameter("image_topic", "/camera/color/image_raw")
         self.declare_parameter("detections_topic", "/yolo/detections")
         self.declare_parameter("annotated_image_topic", "/yolo/annotated_image")
-        self.declare_parameter("confidence", 0.25)
+        self.declare_parameter("confidence", 0.60)
         self.declare_parameter("imgsz", 640)
         self.declare_parameter("device", "0")
         self.declare_parameter("class_ids", [0, 1, 2, 3])
@@ -69,7 +69,7 @@ class LimoYoloDetector(Node):
             f"Ready: {image_topic} -> {detections_topic}, {annotated_image_topic}"
         )
         self.get_logger().info(
-            f"Enabled class IDs: {self.class_ids} (pipe/class 4 excluded)"
+            f"Enabled class IDs: {self.class_ids}"
         )
         self.get_logger().info(
             "Temporal confirmation: "
@@ -137,7 +137,7 @@ class LimoYoloDetector(Node):
                     },
                     "frame_id": message.header.frame_id,
                 },
-                "model": "YOLO11n",
+                "model": "YOLOv8n",
                 "detections": detections,
             }
             self.detections_publisher.publish(String(data=json.dumps(payload)))
