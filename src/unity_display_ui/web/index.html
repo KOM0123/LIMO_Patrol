@@ -1,0 +1,72 @@
+<!doctype html>
+<html lang="ko">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width,initial-scale=1,maximum-scale=1,user-scalable=no">
+  <meta name="theme-color" content="#081214">
+  <title>Wego · LIMO PRO Rear Control</title>
+  <link rel="stylesheet" href="styles.css?v=20260916-detection-fonts">
+</head>
+<body>
+  <div class="factory-background" aria-hidden="true"><span class="scan"></span></div>
+  <div class="vignette" aria-hidden="true"></div>
+
+  <main class="screen">
+    <header class="glass header">
+      <div class="brand"><span class="brand-icon"><i></i><i></i></span><span><b>Unity</b><small>LIMO PRO</small></span></div>
+      <div class="mission"><i></i><span>REAR CONTROL PANEL</span></div>
+      <div class="header-state"><span id="headerState">ROBOT READY</span><time id="clock">--:--</time><button class="fullscreen-button" id="fullscreenButton" type="button" aria-label="전체 화면" title="전체 화면" aria-pressed="false"><span class="fullscreen-icon" aria-hidden="true">⛶</span><span class="fullscreen-copy"><b>FULL</b><small>SCREEN</small></span></button></div>
+    </header>
+
+    <section class="workspace">
+      <div class="controls">
+        <div class="top-actions">
+          <button class="glass action primary" data-action="출발"><span class="icon">▶</span><b>출발</b><small>START</small></button>
+          <button class="glass action" data-action="일시 정지"><span class="icon">Ⅱ</span><b>일시 정지</b><small>PAUSE</small></button>
+          <button class="glass action" data-action="재개"><span class="icon">▷</span><b>재개</b><small>RESUME</small></button>
+        </div>
+
+        <button class="emergency" id="emergency"><span class="stop-icon">■</span><span><small>EMERGENCY STOP</small><b>긴급 정지</b><em>터치 즉시 전체 정지</em></span></button>
+
+        <div class="utility-actions">
+          <button class="glass action" data-action="복귀"><span class="icon">↩</span><b>복귀</b><small>RETURN</small></button>
+          <button class="glass action" data-action="센서 재시작"><span class="icon">↻</span><b>센서 재시작</b><small>RESTART</small></button>
+          <button class="glass action" data-action="관리자 호출"><span class="icon">◉</span><b>관리자 호출</b><small>CALL</small></button>
+        </div>
+
+        <section class="glass log-panel">
+          <div class="panel-title"><span><i></i> SYSTEM LOG</span><button id="clearLog" type="button">CLEAR</button></div>
+          <div class="log-output" id="logOutput" role="log" aria-live="polite"></div>
+        </section>
+      </div>
+
+      <aside class="side-panel">
+        <button class="glass camera-toggle active" id="cameraToggle" aria-pressed="true"><span>◉</span><b>카메라</b><small id="cameraState">ON</small></button>
+        <section class="glass status-card"><span class="status-icon">⌖</span><span><small>MAP 인식</small><b id="mapState">정상</b></span><i class="status-dot ok"></i></section>
+        <section class="glass status-card"><span class="status-icon">⌁</span><span><small>LiDAR 감지</small><b id="lidarState">연결됨</b></span><i class="status-dot ok"></i></section>
+        <section class="glass status-card"><span class="status-icon">◎</span><span><small>실시간 감지</small><b id="detectState">OFF</b></span><i class="status-dot"></i></section>
+        <section class="glass robot-card">
+          <div class="robot-head"><span>ROBOT STATUS</span><i class="status-dot ok"></i></div>
+          <strong id="robotState">대기 중</strong>
+          <div class="battery"><span><i></i></span><b>85%</b></div>
+          <div class="robot-metrics">
+            <div><span>현재 속도</span><b id="robotSpeed">0.0 <small>m/s</small></b></div>
+            <div><span>로봇 네트워크</span><b id="robotNetwork" class="good">연결됨</b></div>
+            <div><span>전방 장애물</span><b id="frontObstacle" class="good">없음</b></div>
+          </div>
+          <div class="detection-metrics" aria-label="객체 감지 상태">
+            <div><span>액체 감지</span><b id="liquidDetection">미연결</b></div>
+            <div><span>박스 감지</span><b id="boxDetection">미연결</b></div>
+            <div><span>팔레트 감지</span><b id="palletDetection">미연결</b></div>
+            <div><span>너트 감지</span><b id="nutDetection">미연결</b></div>
+            <div><span>볼트 감지</span><b id="boltDetection">미연결</b></div>
+          </div>
+        </section>
+      </aside>
+    </section>
+  </main>
+
+  <div class="toast" id="toast" role="status"><i></i><span></span></div>
+  <script src="app.js?v=20260916-detection-on-off"></script>
+</body>
+</html>
