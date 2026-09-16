@@ -28,7 +28,16 @@ Orbbec 카메라 토픽 `/camera/color/image_raw`를 구독하여 TensorRT 엔�
 
 ## 실행
 
-LIMO 로봇 터미널에서 다음 순서로 실행합니다.
+LIMO 로봇 터미널에서 다음 순서로 실행합니다. 터미널 3개가 필요합니다.
+
+**1) 카메라 실행**
+
+```bash
+source /opt/ros/humble/setup.bash
+ros2 launch orbbec_camera dabai.launch.py
+```
+
+**2) YOLO 탐지 노드 실행**
 
 ```bash
 source /home/wego/miniconda3/etc/profile.d/conda.sh
@@ -36,6 +45,13 @@ conda activate dl_env
 source /opt/ros/humble/setup.bash
 source /home/wego/ros2_ws/install/setup.bash
 ros2 run limo_yolo_detector yolo_detector
+```
+
+**3) 결과 영상 확인 (`/yolo/annotated_image` 토픽 선택)**
+
+```bash
+source /opt/ros/humble/setup.bash
+ros2 run rqt_image_view rqt_image_view
 ```
 
 실행 중에 신뢰도를 임시 변경하려면 다음을 사용합니다.
