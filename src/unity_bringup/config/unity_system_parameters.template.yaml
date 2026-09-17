@@ -12,6 +12,11 @@ unity_startup_monitor:
 unity_safety_supervisor:
   ros__parameters:
     publish_rate_hz: 10.0
+    # liquid_score_threshold: 0.5  # TBD-TEST: 실차 오탐률로 검증
+    # liquid_scenario_id: 1  # Event Manager의 liquid 시나리오 매핑과 일치
+    # liquid_pair_window_sec: 2.0  # 첫 탐지 후 두 번째 프레임의 최대 간격
+    # liquid_clear_seconds: 1.0  # 정상 빈 결과가 지속되어야 감속/임시정지 해제
+    # liquid_stream_timeout_sec: 1.0  # 후보 탐지 후 스트림 중단 시 정지
 
 unity_velocity_arbiter:
   ros__parameters: {}
@@ -79,9 +84,6 @@ yolo_detector:
     confirmation_frames: 3
     confirmation_iou: 0.1
     publish_annotated: true
-
-unity_detection_merger:
-  ros__parameters: {}
 
 unity_ui:
   ros__parameters: {}

@@ -41,7 +41,7 @@ from unity_interfaces.msg import (
 )
 from unity_interfaces.srv import ExecuteEventStep, ReleaseSafety, SetEstop
 
-from unity_safety.safety_core import SafetyModel
+from unity_safety.safety_core import LiquidCandidateGate, SafetyModel
 from unity_safety.stop_confirmation import StopConfirmation
 from unity_safety.detour_guard import DetourGuard
 from unity_utils.authorization import authorized, token_path
@@ -112,6 +112,18 @@ class SafetySupervisor(Node):
         self._health_timeout = self._model.observation_timeout
         self._self_check_ready = False
         self._hazard_active = False
+        self._liquid_score_threshold = _required_double(self, "liquid_score_threshold")
+        if not 0 <= self._liquid_score_threshold <= 1:
+            raise ValueError("liquid_score_threshold must be between zero and one")
+        self.declare_parameter("liquid_scenario_id", rclpy.Parameter.Type.INTEGER)
+        self._liquid_scenario_id = self.get_parameter("liquid_scenario_id").value
+        if self._liquid_scenario_id not in range(1, 6):
+            raise ValueError("liquid_scenario_id must identify a STOP-capable scenario")
+        self._liquid_gate = LiquidCandidateGate(
+            pair_window_sec=_required_double(self, "liquid_pair_window_sec"),
+            clear_seconds=_required_double(self, "liquid_clear_seconds"),
+            stream_timeout_sec=_required_double(self, "liquid_stream_timeout_sec"),
+        )
         self._scan_seen = self._limo_seen = None
         self._last_distance = None
         self._detour_health_timeout = _required_double(self, "detour_health_timeout_sec")
@@ -146,6 +158,12 @@ class SafetySupervisor(Node):
         )
 
         self.create_subscription(LaserScan, "/scan", self._on_scan, qos_profile_sensor_data)
+        # ROS 의존 타입은 노드 생성 시 불러와 순수 안전 로직의 오프라인 테스트를 유지한다.
+        from vision_msgs.msg import Detection2DArray
+
+        self.create_subscription(
+            Detection2DArray, "/unity/liquid_detections", self._on_detections, 10
+        )
         self.create_subscription(LimoStatusSnapshot, "/unity/limo_status", self._on_limo_status, 10)
         self.create_subscription(Readiness, "/unity/system/readiness", self._on_readiness, 10)
 
@@ -199,6 +217,52 @@ class SafetySupervisor(Node):
             self_check=self._self_check_ready,
             hazard_stop=self._hazard_active,
         )
+
+    def _on_detections(self, msg):
+        """액체 첫 프레임은 감속, 다른 프레임의 재탐지는 사건 확정 전이라도 정지."""
+        stamp = msg.header.stamp
+        source_ns = stamp.sec * 1000000000 + stamp.nanosec
+        ros_age = (self.get_clock().now().nanoseconds - source_ns) / 1e9
+        if source_ns <= 0 or not 0 <= ros_age < self._liquid_gate.stream_timeout_sec:
+            self.get_logger().warning("stale or unstamped liquid detection frame")
+            if msg.detections or self._liquid_gate.state(now=self._now()) != "CLEAR":
+                self._liquid_gate.force_stop(now=self._now())
+                self._publish_state()
+            return
+        boxes = []
+        malformed_liquid = False
+        for detection in msg.detections:
+            liquid_results = [
+                result for result in detection.results if result.hypothesis.class_id == "liquid"
+            ]
+            if not liquid_results:
+                continue
+            if any(not math.isfinite(result.hypothesis.score) for result in liquid_results):
+                malformed_liquid = True
+                continue
+            if not any(
+                result.hypothesis.score >= self._liquid_score_threshold
+                for result in liquid_results
+            ):
+                continue
+            box = detection.bbox
+            candidate = (box.center.position.x, box.center.position.y, box.size_x, box.size_y)
+            if (
+                all(math.isfinite(value) for value in candidate)
+                and candidate[2] > 0
+                and candidate[3] > 0
+            ):
+                boxes.append(candidate)
+            else:
+                malformed_liquid = True
+        if malformed_liquid:
+            self.get_logger().warning("malformed liquid detection frame")
+            self._liquid_gate.force_stop(now=self._now())
+            self._publish_state()
+            return
+        frame = (msg.header.frame_id, stamp.sec, stamp.nanosec)
+        self._liquid_gate.observe(now=self._now(), frame=frame, boxes=boxes)
+        self._publish_state()
 
     def _base_is_fresh(self):
         """어댑터가 멈춰도 마지막 정상 메시지를 계속 신뢰하지 않는다."""
@@ -265,6 +329,8 @@ class SafetySupervisor(Node):
         reason = self._detour_health_problem()
         if reason is not None:
             return reason
+        if self._liquid_gate.state(now=self._now()) != "CLEAR":
+            return "LIQUID_CANDIDATE_ACTIVE"
         now = self._now()
         if self._last_distance is None or self._last_distance < self._model.clear_distance:
             return "DETOUR_LIDAR_BLOCKED"
@@ -359,6 +425,10 @@ class SafetySupervisor(Node):
         self._stop_commands[request.command_id] = entry
         self._event_holds.add((request.event_id, request.response_id))
         self._hazard_active = True
+        if request.scenario_id == getattr(self, "_liquid_scenario_id", None) and getattr(
+            self, "_liquid_gate", None
+        ) is not None:
+            self._liquid_gate.handoff_to_event()
 
         self._publish_state()
         response.accepted = True
@@ -438,6 +508,18 @@ class SafetySupervisor(Node):
             message.linear_speed_limit = message.angular_speed_limit = 0.0
             if message.state not in ("ESTOP_LATCHED", "FAULT_LATCHED", "UNKNOWN"):
                 message.state, message.reason_code = "STOPPED", "HAZARD_STOP"
+        liquid_gate = getattr(self, "_liquid_gate", None)
+        liquid_state = liquid_gate.state(now=now) if liquid_gate is not None else "CLEAR"
+        if liquid_state == "STOP":
+            message.linear_speed_limit = message.angular_speed_limit = 0.0
+            if message.state not in ("ESTOP_LATCHED", "FAULT_LATCHED", "UNKNOWN"):
+                message.state, message.reason_code = "STOPPED", "LIQUID_CANDIDATE_STOP"
+        elif liquid_state == "SLOW" and message.state in ("NORMAL", "SLOW", "RETURN_REQUIRED"):
+            message.linear_speed_limit = min(message.linear_speed_limit, self._model.slow_linear)
+            message.angular_speed_limit = min(message.angular_speed_limit, self._model.slow_angular)
+            if message.state == "NORMAL":
+                message.state = "SLOW"
+            message.reason_code = "LIQUID_CANDIDATE_SLOW"
         self._state_pub.publish(message)
         now, ros_ns = self._now(), self.get_clock().now().nanoseconds
         for entry in self._stop_commands.values():

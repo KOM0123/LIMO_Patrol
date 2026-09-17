@@ -31,7 +31,6 @@ setup(
     tests_require=["pytest"],
     entry_points={
         "console_scripts": [
-            "unity_detection_merger = unity_vision.detection_merger:main",
             "unity_object_detector = unity_vision.object_detector:main",
             "unity_detection_localizer = unity_vision.detection_localizer:main",
             "unity_3d_mapper = unity_vision.mapper_3d:main",

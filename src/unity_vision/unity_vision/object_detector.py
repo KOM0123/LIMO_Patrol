@@ -91,7 +91,7 @@ class ObjectDetector(Node):
         self._context.set_tensor_address(self._input_name, self._device_input)
         self._context.set_tensor_address(self._output_name, self._device_output)
         self._detections = self.create_publisher(Detection2DArray, "/unity/liquid_detections", 1)
-        self._annotated = self.create_publisher(Image, "/unity/liquid_detection_image", 1)
+        self._annotated = self.create_publisher(Image, "/unity/detection_image", 1)
         self.create_subscription(
             Image, "/camera/color/image_raw", self._on_image, qos_profile_sensor_data
         )

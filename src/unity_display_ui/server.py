@@ -152,7 +152,7 @@ class RearTelemetry(ControlClient):
         if Detection2DArray is not None:
             self.create_subscription(
                 Detection2DArray,
-                "/unity/detections",
+                "/unity/liquid_detections",
                 self.receive_liquid_detections,
                 qos_profile_sensor_data,
             )

@@ -138,7 +138,7 @@ class StartupMonitor(Node):
         self._lifecycle_timeout = timeout
         self._camera_seen = {"rgb": None, "depth": None, "info": None}
         self._velocity_seen = None
-        self._perception_seen = dict.fromkeys(("liquid", "yolo", "image", "localized", "confirmed"))
+        self._perception_seen = dict.fromkeys(("liquid", "image", "localized", "confirmed"))
         self.create_subscription(LimoStatusSnapshot, "/unity/limo_status", self._on_base, 1)
         self.create_subscription(
             LaserScan, "/scan", lambda _: self._fresh("lidar"), qos_profile_sensor_data
@@ -166,7 +166,6 @@ class StartupMonitor(Node):
         )
         for stage, topic, message_type in (
             ("liquid", "/unity/liquid_detections", Detection2DArray),
-            ("yolo", "/unity/yolo_detections", Detection2DArray),
             ("image", "/unity/detection_image", Image),
             ("localized", "/unity/localized_detections", LocalizedDetectionArray),
             ("confirmed", "/unity/confirmed_detections", LocalizedDetectionArray),

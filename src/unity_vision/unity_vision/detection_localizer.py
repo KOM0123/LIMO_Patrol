@@ -78,7 +78,9 @@ class DetectionLocalizer(Node):
                 lambda msg, target=cache: target.put(header_key(msg.header), msg, time.monotonic()),
                 qos_profile_sensor_data,
             )
-        self.create_subscription(Detection2DArray, "/unity/detections", self.on_detections, 10)
+        self.create_subscription(
+            Detection2DArray, "/unity/liquid_detections", self.on_detections, 10
+        )
 
     def project(self, detection, depth, info, header):
         if depth.width != info.width or depth.height != info.height:

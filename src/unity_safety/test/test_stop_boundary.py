@@ -6,7 +6,7 @@ from nav_msgs.msg import Odometry
 from rosidl_runtime_py.convert import message_to_ordereddict
 from unity_interfaces.msg import EventResponseState
 from unity_interfaces.srv import ExecuteEventStep
-from unity_safety.safety_core import SafetyDecision
+from unity_safety.safety_core import LiquidCandidateGate, SafetyDecision
 from unity_safety.safety_supervisor import SafetySupervisor
 from unity_safety.detour_guard import DetourGuard
 
@@ -20,6 +20,11 @@ def boundary():
         _health_timeout=10.0,
         _self_check_ok=True,
         _hazard_active=False,
+        _liquid_score_threshold=0.5,
+        _liquid_scenario_id=1,
+        _liquid_gate=LiquidCandidateGate(
+            pair_window_sec=2.0, clear_seconds=1.0, stream_timeout_sec=1.0
+        ),
         _stop_commands={},
         _event_holds=set(),
         _stop_odom_frame="base_link",
@@ -31,6 +36,8 @@ def boundary():
             response_timeout_sec=2.0,
         ),
         _model=SimpleNamespace(
+            slow_linear=0.12,
+            slow_angular=0.28,
             decision=lambda **_: SafetyDecision(state="NORMAL", linear_limit=0.2, angular_limit=0.3)
         ),
         _now=lambda: clock[0],
@@ -42,6 +49,7 @@ def boundary():
         ),
         _state_pub=SimpleNamespace(publish=lambda m: safety.append(copy.deepcopy(m))),
         _response_pub=SimpleNamespace(publish=lambda m: results.append(copy.deepcopy(m))),
+        get_logger=lambda: SimpleNamespace(warning=lambda _: None),
     )
     for name in (
         "_publish_state",
@@ -49,12 +57,30 @@ def boundary():
         "_on_stop_odometry",
         "_on_execute_event_step",
         "_on_event_response",
+        "_on_detections",
     ):
         setattr(node, name, MethodType(getattr(SafetySupervisor, name), node))
     node._detour_guard = DetourGuard(node, lease_sec=1.0, proof_timeout_sec=2.0)
     node._prepare_detour_release = lambda: None
     node._detour_health_problem = lambda: None
     return node, clock, safety, results
+
+
+def liquid_frame(node, *, score=0.9, empty=False):
+    stamp = node.get_clock().now().to_msg()
+    box = SimpleNamespace(
+        center=SimpleNamespace(position=SimpleNamespace(x=100.0, y=100.0)),
+        size_x=40.0,
+        size_y=30.0,
+    )
+    detection = SimpleNamespace(
+        results=[SimpleNamespace(hypothesis=SimpleNamespace(class_id="liquid", score=score))],
+        bbox=box,
+    )
+    return SimpleNamespace(
+        header=SimpleNamespace(frame_id="camera", stamp=stamp),
+        detections=[] if empty else [detection],
+    )
 
 
 def request(cid="c1", eid="e1", rid="r1"):
@@ -143,3 +169,58 @@ def test_stop_result_matches_event_response_sequence():
     stopped_samples(node, clock)
     assert sequence.complete(message_to_ordereddict(results[-1]), 0.7)
     assert sequence.next_request(0.7).step == "SAVE_EVIDENCE"
+
+
+def test_liquid_first_frame_slows_second_frame_stops_without_arbiter_change():
+    node, clock, safety, _ = boundary()
+    clock[0] = 0.1
+    node._on_detections(liquid_frame(node))
+    assert safety[-1].state == "SLOW"
+    assert safety[-1].linear_speed_limit == 0.12
+    clock[0] = 0.3
+    node._on_detections(liquid_frame(node))
+    assert safety[-1].state == "STOPPED"
+    assert safety[-1].reason_code == "LIQUID_CANDIDATE_STOP"
+    assert safety[-1].linear_speed_limit == 0.0
+
+
+def test_liquid_early_stop_hands_off_to_event_stop_hold():
+    node, clock, safety, _ = boundary()
+    clock[0] = 0.1
+    node._on_detections(liquid_frame(node))
+    clock[0] = 0.3
+    node._on_detections(liquid_frame(node))
+    node._on_execute_event_step(request(), ExecuteEventStep.Response())
+    assert node._liquid_gate.state(now=clock[0]) == "CLEAR"
+    assert node._event_holds == {("e1", "r1")}
+    assert safety[-1].state == "STOPPED"
+    clock[0] = 0.5
+    node._on_detections(liquid_frame(node))
+    assert node._liquid_gate.state(now=clock[0]) == "CLEAR"
+
+
+def test_liquid_low_score_does_not_slow():
+    node, clock, safety, _ = boundary()
+    clock[0] = 0.1
+    node._on_detections(liquid_frame(node, score=0.4))
+    assert safety[-1].state == "NORMAL"
+
+
+def test_stale_liquid_detection_fails_closed():
+    node, clock, safety, _ = boundary()
+    clock[0] = 3.0
+    stale = liquid_frame(node)
+    stale.header.stamp = Time(sec=1, nanosec=0)
+    node._on_detections(stale)
+    assert safety[-1].state == "STOPPED"
+    assert safety[-1].linear_speed_limit == 0.0
+
+
+def test_malformed_liquid_box_fails_closed():
+    node, clock, safety, _ = boundary()
+    clock[0] = 0.1
+    message = liquid_frame(node)
+    message.detections[0].bbox.size_x = float("nan")
+    node._on_detections(message)
+    assert safety[-1].state == "STOPPED"
+    assert safety[-1].linear_speed_limit == 0.0

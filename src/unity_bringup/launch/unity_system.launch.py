@@ -15,7 +15,6 @@ NODES = (
     ("unity_mission", "unity_mission_manager"),
     ("unity_navigation", "unity_navigation_adapter"),
     ("unity_event", "unity_event_manager"),
-    ("unity_vision", "unity_detection_merger"),
     ("unity_vision", "unity_detection_localizer"),
     ("unity_vision", "unity_detection_confirmer"),
     ("unity_vision", "unity_object_detector"),

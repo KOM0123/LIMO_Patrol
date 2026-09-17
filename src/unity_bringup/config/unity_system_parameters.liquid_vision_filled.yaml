@@ -36,6 +36,11 @@ unity_safety_supervisor:
     angular_limit_radps: 0.55
     slow_linear_mps: 0.12
     slow_angular_radps: 0.28
+    liquid_score_threshold: 0.5
+    liquid_scenario_id: 1
+    liquid_pair_window_sec: 2.0
+    liquid_clear_seconds: 1.0
+    liquid_stream_timeout_sec: 1.0
     stop_distance_m: 0.15
     clear_distance_m: 0.30
     slow_distance_m: 0.40
@@ -161,9 +166,6 @@ dashboard_patrol_limo:
   ros__parameters:
     waypoint_file: "package://unity_navigation/waypoints/waypoints.filled.yaml"
     trajectory_file: "package://unity_navigation/trajectories/trajectories.filled.yaml"
-
-unity_detection_merger:
-  ros__parameters: {}
 
 unity_ui:
   ros__parameters: {}

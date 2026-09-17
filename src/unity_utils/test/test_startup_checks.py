@@ -52,24 +52,24 @@ def test_navigation_success_expires_without_lifecycle_response(monkeypatch):
     assert observed[-1][1] is False
 
 
-def test_perception_requires_every_stage_and_expires_stopped_stage():
+def test_perception_requires_liquid_pipeline_and_expires_stopped_stage():
     from types import SimpleNamespace
     from unity_utils.startup_monitor import StartupMonitor
     from unity_utils.startup_core import StartupReadinessModel
 
     clock = [1_000_000_000]
     node = SimpleNamespace(
-        _perception_seen=dict.fromkeys(("liquid", "yolo", "image", "localized", "confirmed")),
+        _perception_seen=dict.fromkeys(("liquid", "image", "localized", "confirmed")),
         _now=lambda: clock[0],
         _model=StartupReadinessModel(("perception",), 2.0),
     )
-    for stage in ("liquid", "image", "localized", "confirmed"):
+    for stage in ("liquid", "image", "localized"):
         StartupMonitor._perception(node, stage)
     assert not node._model.evaluate(clock[0])[0].ready
-    StartupMonitor._perception(node, "yolo")
+    StartupMonitor._perception(node, "confirmed")
     assert node._model.evaluate(clock[0])[0].ready
     clock[0] += 2_100_000_000
-    for stage in ("liquid", "image", "localized", "confirmed"):
+    for stage in ("liquid", "image", "localized"):
         StartupMonitor._perception(node, stage)
     assert not node._model.evaluate(clock[0])[0].ready
 

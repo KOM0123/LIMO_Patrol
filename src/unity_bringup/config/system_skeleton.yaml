@@ -49,7 +49,7 @@ support_libraries:
 - package: unity_safety
   source: unity_safety/safety_core.py
   implementation: unit_tested
-  purpose: LiDAR 장애물/health/e-stop 안전 판정과 소스 우선순위 속도 선택
+  purpose: LiDAR·액체 후보/health/e-stop 안전 판정과 소스 우선순위 속도 선택
 - package: unity_mission
   source: unity_mission/mission_core.py
   implementation: unit_tested
@@ -129,6 +129,7 @@ nodes:
   inputs:
   - /odometry/filtered
   - /scan
+  - /unity/liquid_detections
   - /unity/limo_status
   - /diagnostics
   - /unity/safety/estop
@@ -136,7 +137,7 @@ nodes:
   outputs:
   - /unity/safety/state
   - /unity/event_response/state
-  purpose: LiDAR 장애물과 시스템 health 및 긴급정지로 안전 상태 판정
+  purpose: LiDAR·액체 탐지 후보·시스템 health 및 긴급정지로 안전 상태 판정
   services:
   - name: /unity/safety/execute_event_step
     type: unity_interfaces/srv/ExecuteEventStep
@@ -168,7 +169,7 @@ nodes:
   - /camera/color/image_raw
   outputs:
   - /unity/liquid_detections
-  - /unity/liquid_detection_image
+  - /unity/detection_image
   purpose: TensorRT 액체 박스 탐지. 제공된 Keras 파일은 별도 엔진 변환 필요
 - id: unity_liquid_segmenter
   package: unity_vision
@@ -179,7 +180,7 @@ nodes:
   executable: null
   inputs:
   - /camera/color/image_raw
-  - /unity/detections
+  - /unity/liquid_detections
   outputs:
   - /unity/liquid_masks
   purpose: 액체 후보 ROI에서 마스크와 면적 산출
@@ -191,7 +192,7 @@ nodes:
   source: unity_vision/detection_localizer.py
   executable: unity_detection_localizer
   inputs:
-  - /unity/detections
+  - /unity/liquid_detections
   - Depth와 CameraInfo
   - TF
   outputs:
@@ -308,21 +309,6 @@ nodes:
   - /unity/cmd_vel_manual
   - /initialpose
   purpose: 인증된 자체 HTTP 화면과 읽기 전용 공개 화면, SQLite 화면 기록 및 ROS 서비스 제어
-- id: unity_detection_merger
-  package: unity_vision
-  executable: unity_detection_merger
-  implementation: implemented_offline_tested
-  source: unity_vision/detection_merger.py
-  module: detection_merger
-  host: limo
-  inputs:
-  - /unity/liquid_detections
-  - /unity/yolo_detections
-  - /camera/color/image_raw
-  outputs:
-  - /unity/detections
-  - /unity/detection_image
-  purpose: 동일 획득 헤더의 탐지 배열과 주석 영상 병합
 external_components:
 - id: vendor_hardware
   host: limo
