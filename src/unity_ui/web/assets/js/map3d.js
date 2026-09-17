@@ -158,7 +158,15 @@
     vertices.forEach((v,index)=>{const offset=index*16;view.setFloat32(offset,v[0],true);view.setFloat32(offset+4,v[1],true);view.setFloat32(offset+8,v[2],true);view.setUint8(offset+12,v[3]);view.setUint8(offset+13,v[4]);view.setUint8(offset+14,v[5]);view.setUint8(offset+15,v[6])});
     gl.bindBuffer(gl.ARRAY_BUFFER,buffer);gl.bufferData(gl.ARRAY_BUFFER,new Uint8Array(bytes),gl.DYNAMIC_DRAW);
   }
-  function routeColor(name,alpha=220){return name==='내부순찰'?[114,244,204,alpha]:name==='외부순찰'?[126,171,255,alpha]:[255,180,92,alpha]}
+  function routeColor(name,alpha=220){
+    const colors={
+      '전체순찰':[255,180,92],
+      '강의실순찰':[114,244,204],
+      '복도순찰':[126,171,255],
+      '로비순찰':[211,153,255],
+    };
+    return [...(colors[name]||colors['전체순찰']),alpha];
+  }
   function selectedWaypointId(){return selectedMissionTarget.startsWith('waypoint:')?selectedMissionTarget.slice('waypoint:'.length):''}
   function displayedRoutes(){
     const routes=missionCatalog?.routes||{};

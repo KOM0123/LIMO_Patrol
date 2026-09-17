@@ -1,3 +1,5 @@
+> 2026-09-16 상태 갱신: 아래 내용은 해당 리비전의 과거 학습·배포 기록이다. 이번 코드 점검에서는 재학습, GPU 추론 및 평가 수치 재현을 수행하지 않았다. 현재 폴더의 모델 파일: 없음. 실제 실행 엔진 경로는 [루트 README](../../../../README.md)의 설정 생성기로 지정한다.
+
 # 2026-09-07 액체 검출 모델
 
 원본: `/home/lyn/ai_docker/dataset/dl_images/liquid_spills/`.
@@ -41,3 +43,4 @@ FP16(`--fp16`)은 박스 좌표 오차가 1.7%까지 늘어나 FP32로 확정했
 `unity_object_detector`(TensorRT로 재작성됨, `object_detector.py`)에서
 직접 로드해 실제 이미지로 추론 → 탐지 3건(신뢰도 0.994~0.9998) 정상
 출력 확인. `docs/30_TENSORRT_DEPLOYMENT.md` 참고.
+

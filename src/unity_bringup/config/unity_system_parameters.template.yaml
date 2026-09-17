@@ -1,103 +1,33 @@
-# Combined ROS 2 parameter file for unity_system.launch.py.
-#
-# ros2 launch matches each top-level key to the node of the same name and
-# ignores the rest, so one file covers every node. This is a TEMPLATE, not a
-# ready-to-deploy file: every value below is either (a) a software-only
-# constant that already had a vetted code default, now made explicit, or
-# (b) commented out because it is a real-world value nobody has confirmed
-# yet (docs/19..25's pending_decisions, or a path that depends on a map/
-# waypoint set that does not exist). Copy this file, fill in every
-# commented-out key, and only then point unity_system.launch.py's
-# params_file argument at your copy. Launching with this template as-is is
-# expected to fail fast on the first node that needs a missing value - that
-# is the intended fail-closed behavior (see each node's own `_required*`
-# helper), not a bug in this file.
-#
-# TBD-TEST: a real-world threshold nobody has measured/decided (docs/19
-# pending_decisions #1: stop distance and auto-resume wait time).
-# TBD-IF: a real ROS topic/type/frame name that must be read off the actual
-# running LIMO ROS graph, not guessed.
-# TBD-HW: depends on hardware/config not confirmed here (e.g. whether the
-# depth stream is truly aligned to the color image).
-# TBD-DEPLOY: depends on a deployment artifact that doesn't exist yet (a
-# completed map, a waypoint/trajectory catalog, a sound catalog).
-
+# 배포 전 실제 장비 값으로 채워야 하는 템플릿이다.
 unity_limo_status_adapter:
   ros__parameters:
-    stale_timeout_sec: 1.5    # matches the node's own vetted default
-    publish_rate_hz: 10.0     # matches the node's own vetted default
+    stale_timeout_sec: 1.5
+    publish_rate_hz: 10.0
 
 unity_startup_monitor:
   ros__parameters:
-    freshness_timeout_sec: 2.0   # TBD-TEST: placeholder, not measured on real LIMO
+    freshness_timeout_sec: 2.0
     publish_rate_hz: 2.0
-    # required_asset_paths: []           # TBD-DEPLOY: map/model files once they exist
-    # event_storage_path: null           # TBD-DEPLOY: must equal runtime_root below
-    # required_lifecycle_nodes: []       # TBD-IF: real Nav2 lifecycle node names
-    # expected_cmd_vel_node: null        # TBD-IF: the one node allowed to own /cmd_vel
 
 unity_safety_supervisor:
   ros__parameters:
     publish_rate_hz: 10.0
-    # All of the following are TBD-TEST: physical thresholds that need a
-    # real LIMO measurement, not a guess. See docs/19 pending_decisions #1.
-    # stop_distance_m: null
-    # slow_distance_m: null
-    # clear_distance_m: null
-    # clear_seconds: null
-    # observation_timeout_sec: null
-    # replan_timeout_sec: null
-    # linear_limit_mps: null
-    # angular_limit_radps: null
-    # slow_linear_mps: null
-    # slow_angular_radps: null
-    # front_half_angle_rad: null
-    # detour_health_timeout_sec: null
-    # detour_lease_sec: null
-    # detour_proof_timeout_sec: null
-    # standstill_linear_tolerance_mps: null
-    # standstill_angular_tolerance_radps: null
-    # standstill_duration_sec: null
-    # stop_odom_timeout_sec: null
-    # stop_response_timeout_sec: null
-    # stop_odom_child_frame: null        # TBD-IF: EKF odometry child_frame_id
 
 unity_velocity_arbiter:
   ros__parameters: {}
-    # All TBD-TEST, same reason as unity_safety_supervisor above.
-    # return_timeout_sec: null
-    # manual_timeout_sec: null
-    # nav2_timeout_sec: null
-    # safety_timeout_sec: null
-    # linear_acceleration_mps2: null
-    # angular_acceleration_radps2: null
-    # max_ramp_seconds: null
-    # mission_state_timeout_sec: null
-    # output_rate_hz: null
 
 unity_mission_manager:
   ros__parameters:
-    retry_count: 2                    # code default
-    retry_interval_sec: 2.0           # code default
-    loop_delay_sec: 5.0               # code default
-    home_return_battery_percent: 30.0 # code default; SR-024 conversion table still TBD
-    publish_rate_hz: 2.0              # code default
-    # waypoint_file: null              # TBD-DEPLOY: needs a completed map + >=20 waypoints
-    # trajectory_file: null            # TBD-DEPLOY: needs >=4 trajectories
-    # obstacle_block_timeout_sec: null # TBD-TEST
-    # detour_freshness_sec: null       # TBD-TEST
-    # detour_timeout_sec: null         # TBD-TEST
-    # detour_clearance_m: null         # TBD-TEST
-    # detour_goal_tolerance_m: null    # TBD-TEST
+    retry_count: 2
+    retry_interval_sec: 2.0
+    loop_delay_sec: 5.0
+    home_return_battery_percent: 30.0
+    publish_rate_hz: 2.0
 
 unity_navigation_adapter:
   ros__parameters:
-    completed_map_confirmed: false    # do not flip until the map really is done
-    application_timeout_sec: 5.0      # code default
-    # keepout_radius_m: null           # TBD-TEST
-    # runtime_root: null               # TBD-DEPLOY: same absolute path everywhere below
-    # map_id: null                     # TBD-DEPLOY
-    # map_version: null                # TBD-DEPLOY
+    completed_map_confirmed: false
+    application_timeout_sec: 5.0
 
 unity_event_manager:
   ros__parameters:
@@ -105,115 +35,53 @@ unity_event_manager:
     dedup_window_sec: 5.0
     frame_ttl_sec: 2.0
     response_timeout_sec: 30.0
-    # runtime_root: null                  # TBD-DEPLOY: same path as everywhere else
-    # class_scenarios_json: null          # TBD-DEPLOY: '{"liquid": 1, ...}' per docs/13
-    # map_id: null                        # TBD-DEPLOY
-    # map_version: null                   # TBD-DEPLOY
-    # source_stream: null                 # e.g. "camera_color"
-    # source_session_id: null             # unique per camera bringup session
-    confirmed_input_topic: "/unity/confirmed_detections"  # produced by
-      # unity_detection_confirmer (2026-09-08) - never point this at
-      # /unity/localized_detections (raw), the node refuses that.
+    confirmed_input_topic: "/unity/confirmed_detections"
 
 unity_detection_confirmer:
   ros__parameters: {}
-    # All TBD-TEST - how many consistent sightings, over what time window
-    # and spatial radius, count as a real detection instead of noise.
-    # confirm_count: null       # e.g. 3 consecutive sightings
-    # confirm_window_sec: null  # e.g. 2.0
-    # confirm_radius_m: null    # e.g. 0.3
 
 unity_3d_mapper:
   ros__parameters:
-    max_voxels: 200000            # code default
-    max_points_per_frame: 20000   # code default
-    # runtime_root: null           # TBD-DEPLOY
-    # map_id: null                 # TBD-DEPLOY
-    # map_version: null            # TBD-DEPLOY
-    # cloud_topic: null            # TBD-IF: real point-cloud topic name
-    # voxel_size_m: null           # TBD-TEST
-    # max_update_hz: null          # TBD-TEST
-    # save_interval_sec: null      # TBD-TEST
+    max_voxels: 200000
+    max_points_per_frame: 20000
 
 unity_audio_notifier:
   ros__parameters:
-    cooldown_sec: 5.0           # code default
-    queue_ttl_sec: 30.0         # code default
-    playback_timeout_sec: 30.0  # code default
-    tts_piper_path: "piper"     # code default; a pip --user install often
-      # needs an absolute path instead (e.g. /home/<user>/.local/bin/piper) -
-      # 'piper' bare relies on $PATH, which non-interactive launchers may
-      # not have (confirmed gotcha, 2026-09-08).
-    tts_timeout_sec: 5.0        # code default
-    # tts_cache_dir: null         # TBD-DEPLOY: existing absolute dir for generated WAVs
-    # tts_model_path: null        # TBD-DEPLOY: a Piper .onnx voice, e.g. the
-      # Korean female KSS voice in unity_audio/models/ko_KR-kss-medium.onnx
-    # sound_catalog: null         # optional: JSON file mapping sound_key -> WAV path,
-                                  # for pre-recorded audio (e.g. a siren) instead of TTS.
-                                  # Leave unset to use TTS for everything (default).
+    cooldown_sec: 5.0
+    queue_ttl_sec: 30.0
+    playback_timeout_sec: 30.0
+    tts_piper_path: "piper"
+    tts_timeout_sec: 5.0
 
-# 2026-09-16: unity_ui is now one process (server.py) that internally
-# creates three separate rclpy Node instances with their own hardcoded
-# names (unity_ui_bridge, dashboard_patrol_limo, unity_ui_keepout_manager)
-# - the old single-node ui_bridge.py this section used to configure
-# (history_port/runtime_root/degraded_sec/disconnected_sec) no longer
-# exists. This launch file gives the whole process the name "unity_ui"
-# (matching its executable), which is NOT actually one of those three
-# internal node names - whether ros2 launch's per-node params-file
-# matching still reaches dashboard_patrol_limo's waypoint_file/
-# trajectory_file params through that name mismatch has not been
-# verified against a real ROS graph (see this file's own launch
-# docstring). Confirmed reliable so far: passing them directly via
-# `--ros-args -p waypoint_file:=... -p trajectory_file:=...` when running
-# unity_ui standalone (as tested in 대화기록.md 2026-09-16).
-unity_ui:
+dashboard_patrol_limo:
   ros__parameters: {}
-    # waypoint_file: null      # TBD-DEPLOY: same file unity_mission_manager loads,
-    # trajectory_file: null    # for the dashboard's read-only trajectory picker only
 
-# unity_object_detector now runs on TensorRT (docs/30, 2026-09-08), verified
-# live on the real LIMO. model_path must point at a .engine file built ON
-# the target device with trtexec - an engine built elsewhere will not load.
 unity_object_detector:
   ros__parameters:
-    # model_path: null        # e.g. the unity_vision/models/liquid_rev02_20260907 copy, .engine
-    # score_threshold: null   # TBD-TEST: tune against evaluate_limo_camera.py results
-    # nms_iou: null           # TBD-TEST
-    # max_inference_hz: null  # TBD-TEST: depends on chosen runtime (TF/TFLite/TensorRT)
-    # capture_dir empty = disabled; set to save original+annotated JPEGs for
-    # every frame with a detection, independent of the unity_event_manager
-    # evidence pipeline (which needs depth+map - see docs/31).
-    capture_dir: ""             # set to a writable deployment directory
-    capture_min_interval_sec: 2.0  # code default, throttles disk writes
+    capture_dir: ""
+    capture_min_interval_sec: 2.0
 
 unity_detection_localizer:
   ros__parameters:
-    depth_is_aligned_to_color: false  # TBD-HW: confirm the real depth stream, then flip
-    cache_frames: 8       # code default
-    pixel_stride: 4       # code default
-    # sync_tolerance_sec: null      # TBD-TEST
-    # cache_ttl_sec: null           # TBD-TEST
-    # min_depth_m: null             # TBD-TEST
-    # max_depth_m: null             # TBD-TEST
-    # min_valid_depth_ratio: null   # TBD-TEST
-    # aligned_depth_topic: null     # TBD-IF: real aligned-depth topic name
-    # camera_info_topic: null       # TBD-IF: real camera_info topic name matching it
+    depth_is_aligned_to_color: false
+    cache_frames: 8
+    pixel_stride: 4
 
-# limo_yolo_detector (2026-09-16): general object detection, owned by the
-# YOLO team - node code defaults shown here for reference, not verified by
-# the vision/liquid-detection team. See its own docs/README for tuning
-# guidance. Its real classes (bolt/box/nut/pallet, README-confirmed) are
-# now mapped into class_scenarios_json above via docs/13's scenario table.
 yolo_detector:
   ros__parameters:
-    # model_path: null      # TBD-DEPLOY: must point at a real .engine on the device
-    image_topic: "/camera/color/image_raw"  # code default
-    detections_topic: "/yolo/detections"    # code default
-    annotated_image_topic: "/yolo/annotated_image"  # code default
-    confidence: 0.60        # code default
-    imgsz: 640              # code default
-    device: "0"             # code default
-    class_ids: [0, 1, 2, 3] # code default
-    confirmation_frames: 3  # code default
-    confirmation_iou: 0.1   # code default
-    publish_annotated: true # code default
+    image_topic: "/camera/color/image_raw"
+    detections_topic: "/yolo/detections"
+    annotated_image_topic: "/yolo/annotated_image"
+    confidence: 0.60
+    imgsz: 640
+    device: "0"
+    class_ids: [0, 1, 2, 3]
+    confirmation_frames: 3
+    confirmation_iou: 0.1
+    publish_annotated: true
+
+unity_detection_merger:
+  ros__parameters: {}
+
+unity_ui:
+  ros__parameters: {}

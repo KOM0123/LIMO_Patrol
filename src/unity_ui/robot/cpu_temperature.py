@@ -1,5 +1,5 @@
 #!/usr/bin/env python3
-"""Run on the Jetson: publish tegrastats cpu@ temperature over ROS2."""
+
 import math
 import re
 import shutil
@@ -11,7 +11,7 @@ from rclpy.node import Node
 from sensor_msgs.msg import Temperature
 
 
-CPU_PATTERN = re.compile(r'(?:^|\s)cpu@(-?\d+(?:\.\d+)?)C(?:\s|$)')
+CPU_PATTERN = re.compile(r"(?:^|\s)cpu@(-?\d+(?:\.\d+)?)C(?:\s|$)")
 
 
 def parse_cpu_temperature(line):
@@ -25,16 +25,17 @@ def parse_cpu_temperature(line):
 
 class CpuTemperature(Node):
     def __init__(self):
-        super().__init__('jetson_cpu_temperature')
-        executable = shutil.which('tegrastats')
+        super().__init__("jetson_cpu_temperature")
+        executable = shutil.which("tegrastats")
         if not executable:
-            raise RuntimeError('tegrastats not found; run this program on the LIMO Jetson')
-        self.publisher = self.create_publisher(Temperature, '/jetson/cpu_temperature', 10)
-        self.process = subprocess.Popen([executable], stdout=subprocess.PIPE,
-                                        stderr=subprocess.STDOUT, text=True, bufsize=1)
+            raise RuntimeError("tegrastats not found; run this program on the LIMO Jetson")
+        self.publisher = self.create_publisher(Temperature, "/jetson/cpu_temperature", 10)
+        self.process = subprocess.Popen(
+            [executable], stdout=subprocess.PIPE, stderr=subprocess.STDOUT, text=True, bufsize=1
+        )
         self.reader = threading.Thread(target=self.read_stats, daemon=True)
         self.reader.start()
-        self.get_logger().info('Publishing CPU temperature on /jetson/cpu_temperature')
+        self.get_logger().info("Publishing CPU temperature on /jetson/cpu_temperature")
 
     def read_stats(self):
         for line in self.process.stdout:
@@ -43,11 +44,13 @@ class CpuTemperature(Node):
                 continue
             msg = Temperature()
             msg.header.stamp = self.get_clock().now().to_msg()
-            msg.header.frame_id = 'jetson_cpu'
+            msg.header.frame_id = "jetson_cpu"
             msg.temperature = value
             self.publisher.publish(msg)
         if rclpy.ok():
-            self.get_logger().error('tegrastats stopped; restart this program to resume temperature updates')
+            self.get_logger().error(
+                "tegrastats stopped; restart this program to resume temperature updates"
+            )
 
     def close(self):
         if self.process.poll() is None:
@@ -61,7 +64,7 @@ class CpuTemperature(Node):
         self.process.stdout.close()
 
 
-if __name__ == '__main__':
+if __name__ == "__main__":
     rclpy.init()
     node = None
     try:

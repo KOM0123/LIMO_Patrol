@@ -4,6 +4,8 @@ string target_status
 string actor
 string note
 builtin_interfaces/Time stamp
+# 인증 토큰은 로그나 화면에 출력하지 않는다.
+string auth_token
 ---
 bool accepted false
 string command_id

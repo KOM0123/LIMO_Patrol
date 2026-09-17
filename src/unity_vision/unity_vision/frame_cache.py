@@ -1,16 +1,13 @@
-"""Bounded acquisition-time cache; never substitute later evidence frames."""
+"""카메라 프레임 ID와 촬영 시각으로 자료를 보관하고 수신 후 만료 시간을 제한한다."""
 
 from collections import OrderedDict
 import math
 
 
 class FrameCache:
-    """Expire frames independently of subsequent arrivals."""
-
     def __init__(self, capacity, ttl_sec):
-        if (type(capacity) is not int or capacity <= 0
-                or not math.isfinite(ttl_sec) or ttl_sec <= 0):
-            raise ValueError('positive capacity and finite TTL required')
+        if type(capacity) is not int or capacity <= 0 or not math.isfinite(ttl_sec) or ttl_sec <= 0:
+            raise ValueError("positive capacity and finite TTL required")
         self.capacity = capacity
         self.ttl = ttl_sec
         self._entries = OrderedDict()
@@ -21,13 +18,16 @@ class FrameCache:
 
     def _expire(self, now):
         if not math.isfinite(now):
-            raise ValueError('finite steady time required')
+            raise ValueError("finite steady time required")
         if self._last_now is not None and now < self._last_now:
             self.clear()
         self._last_now = now
-        for key, (received, _) in list(self._entries.items()):
-            if now - received >= self.ttl:
-                del self._entries[key]
+        # 삽입 순서가 수신 시각 순서이므로 만료 구간만 순회한다.
+        while self._entries:
+            received, _ = next(iter(self._entries.values()))
+            if now - received < self.ttl:
+                break
+            self._entries.popitem(last=False)
 
     def put(self, key, value, now):
         self._expire(now)
@@ -43,13 +43,13 @@ class FrameCache:
 
     def nearest(self, frame, stamp_ns, tolerance_ns, now):
         self._expire(now)
-        candidates = [(abs(key[1] - stamp_ns), key[1], value)
-                      for key, (_, value) in self._entries.items()
-                      if key[0] == frame
-                      and abs(key[1] - stamp_ns) <= tolerance_ns]
+        candidates = [
+            (abs(key[1] - stamp_ns), key[1], value)
+            for key, (_, value) in self._entries.items()
+            if key[0] == frame and abs(key[1] - stamp_ns) <= tolerance_ns
+        ]
         return min(candidates, key=lambda item: item[:2])[2] if candidates else None
 
 
 def header_key(header):
-    return (header.frame_id,
-            header.stamp.sec * 1000000000 + header.stamp.nanosec)
+    return (header.frame_id, header.stamp.sec * 1000000000 + header.stamp.nanosec)

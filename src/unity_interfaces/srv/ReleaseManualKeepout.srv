@@ -1,11 +1,8 @@
-# Releases a keepout zone that was registered through the manual (dashboard)
-# path only - identified by KeepoutRegistry giving it an event_id prefixed
-# "manual-". A zone whose event_id does NOT have that prefix (i.e. one
-# registered from a real detected hazard) must be refused: those clear only
-# through the normal event lifecycle (status -> CLEARED), never an ad-hoc
-# admin button.
+# manual- 이벤트로 생성한 수동 구역만 해제한다. 실제 위험 구역은 이벤트 상태 절차를 따른다.
 string zone_id
 string actor
+# 인증 토큰은 로그나 화면에 출력하지 않는다.
+string auth_token
 ---
 bool released false
 string message

@@ -4,7 +4,7 @@
   <version>0.1.0</version>
   <description>Perception package scaffold.</description>
   <maintainer email="team-unity@example.invalid">Team Unity</maintainer>
-  <!-- Replace these metadata placeholders before distributing the package. -->
+  
   <license>TODO</license>
   <buildtool_depend>ament_python</buildtool_depend>
   <exec_depend>cv_bridge</exec_depend>
@@ -16,7 +16,7 @@
   <exec_depend>vision_msgs</exec_depend>
   <exec_depend>unity_interfaces</exec_depend>
   <exec_depend>tf2_ros</exec_depend>
-  <!-- TensorFlow/Keras runtime is installed per target architecture. -->
+  
   <test_depend>ament_index_python</test_depend>
   <test_depend>python3-pytest</test_depend>
   <export>

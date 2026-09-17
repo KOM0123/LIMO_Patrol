@@ -4,9 +4,11 @@
   <version>0.1.0</version>
   <description>Shared utilities and receipt-time LIMO status adapter.</description>
   <maintainer email="team-unity@example.invalid">Team Unity</maintainer>
-  <!-- Replace these metadata placeholders before distributing the package. -->
+  
   <license>TODO</license>
   <buildtool_depend>ament_python</buildtool_depend>
+  <exec_depend>ament_index_python</exec_depend>
+  <exec_depend>python3-yaml</exec_depend>
   <exec_depend>rclpy</exec_depend>
   <exec_depend>rcl_interfaces</exec_depend>
   <exec_depend>builtin_interfaces</exec_depend>
@@ -15,6 +17,7 @@
   <exec_depend>nav2_msgs</exec_depend>
   <exec_depend>nav_msgs</exec_depend>
   <exec_depend>sensor_msgs</exec_depend>
+  <exec_depend>vision_msgs</exec_depend>
   <exec_depend>tf2_ros</exec_depend>
   <exec_depend>unity_interfaces</exec_depend>
   <test_depend>ament_index_python</test_depend>

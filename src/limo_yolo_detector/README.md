@@ -1,6 +1,14 @@
 # LIMO YOLOv8n ROS2 객체 인식 노드
 
+최신 반영: 2026-09-17.
+
 Orbbec 카메라 토픽 `/camera/color/image_raw`를 구독하여 TensorRT 엔진으로 객체를 인식합니다.
+
+> **(2026-09-17) 실차 확인**: 이 노드와 `unity_object_detector`(liquid 모델)를 동시에 띄운 상태에서
+> Jetson의 데스크톱 GUI(VS Code/NoMachine)까지 켜져 있으면 GPU 메모리 부족(OOM)으로 이 노드가
+> 세그폴트한다. 두 TensorRT 프로세스를 동시에 쓰려면 **로봇을 헤드리스로(GUI 세션 없이) 운영**할 것 —
+> `unity_object_detector`는 메모리 부족 시 `RuntimeError`로 깔끔하게 종료되는데, 이 노드(ultralytics
+> 래퍼)는 같은 상황에서 예외 없이 하드 크래시(SIGSEGV)하는 차이가 있다.
 
 ## 토픽
 
@@ -28,14 +36,28 @@ Orbbec 카메라 토픽 `/camera/color/image_raw`를 구독하여 TensorRT 엔�
 
 ## 실행
 
-LIMO 로봇 터미널에서 다음 순서로 실행합니다.
+LIMO 로봇 터미널에서 다음 순서로 실행합니다. 터미널 3개가 필요합니다.
+
+**1) 카메라 실행**
 
 ```bash
-source /home/wego/miniconda3/etc/profile.d/conda.sh
-conda activate dl_env
 source /opt/ros/humble/setup.bash
-source /home/wego/ros2_ws/install/setup.bash
+ros2 launch orbbec_camera dabai.launch.py
+```
+
+**2) YOLO 탐지 노드 실행**
+
+```bash
+source /opt/ros/humble/setup.bash
+source ~/unity_ws/install/setup.bash
 ros2 run limo_yolo_detector yolo_detector
+```
+
+**3) 결과 영상 확인 (`/yolo/annotated_image` 토픽 선택)**
+
+```bash
+source /opt/ros/humble/setup.bash
+ros2 run rqt_image_view rqt_image_view
 ```
 
 실행 중에 신뢰도를 임시 변경하려면 다음을 사용합니다.

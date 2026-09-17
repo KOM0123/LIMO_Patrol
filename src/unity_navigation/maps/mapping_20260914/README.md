@@ -1,28 +1,19 @@
-# mapping_20260914 — 맵핑 결과물 (revision 2)
+# mapping_20260914 지도 자산
 
-2026-09-14에 생성된 SLAM 맵핑 산출물이며, 2026-09-16 LIMO의
-`/home/wego/Mapping` 폴더가 새 운영 기준임을 확인했다. `Mapping.pgm`은 해당
-폴더의 `mapping.pgm`으로 갱신한 2번째 개정판이다. 해상도와 원점, 43개 고유
-Waypoint 좌표는 유지되며 점유격자 8,865픽셀이 이전 사본과 다르다.
+2026-09-16 현재 파일을 직접 확인한 목록이다. 지도 내용과 웨이포인트 좌표는 이번 수정에서 변경하지 않았다.
+파일명은 소문자이며 실행 구성도 동일한 이름을 사용한다.
+PCD와 PLY는 모두 실제 바이너리 파일로 존재한다. 이전의 “PLY는 LFS 포인터만 있음” 설명을 대체한다.
 
-## 포함 파일
+| 파일 | 바이트 | SHA-256 |
+|---|---:|---|
+| `mapping.yaml` | 121 | `971c57bc6be12da2c13df47656afc665a0b56214498b973fed1e91ac1a8e039f` |
+| `mapping.pgm` | 384,997 | `8dab485781889a431cdef9c0d374d3a0a3b4fdb0d24645daa584ca56b7e7338f` |
+| `mapping_poses.txt` | 142,876 | `1aae6f87b9a16ef8bb9b2daa6644d48fdcb2db7eccb86f4efb7186132ad77a7a` |
+| `mapping.pcd` | 183,635,348 | `912e3aa18891ee706994ca6842d4f2ab452240484a4aaebc173a3b937e06e4d6` |
+| `mapping.ply` | 444,440,001 | `0b17d636e798421b5761b13ded5e0a32f20797b11d5e1ee75482bb0fa6000f14` |
 
-| 파일 | 설명 |
-|---|---|
-| `Mapping.pgm` | 점유격자 지도 이미지 revision 2 (516x746, greymap) |
-| `Mapping.yaml` | `map_server` 로드용 메타데이터 (`image: Mapping.pgm`, `resolution: 0.05`, `origin: [-13.7796, -22.9705, 0.0]`) |
-| `Mapping_poses.txt` | 맵핑 주행 중 추정 경로 (TUM 포맷: `timestamp x y z qx qy qz qw id`, 1630개 포즈) |
-| `Mapping.pcd` | RViz 실행용 3D 포인트클라우드 (Git LFS 대상) |
-| `Mapping.ply` | 기존 Git LFS 3D 포인트클라우드 포인터. 새 운영 cloud는 아직 저장소에 동기화하지 않음 |
+`mapping.yaml`은 map_server 메타데이터, PGM은 점유격자, poses는 기록된 경로,
+PCD는 기본 RViz 점군이며 PLY는 별도 점군 자산이다.
+현재 로봇의 환경과 일치하는지는 현장 확인이 필요하다.
+[루트 README](../../../../README.md)의 공통 실행을 사용한다.
 
-## 참고
-
-- 새 운영 PCD는 LIMO의 `/home/wego/Mapping/mapping.pcd`와 동일한 파일로
-  `Mapping.pcd`에 포함했다(SHA-256
-  `eea131177b109a6d1ab7bc60403f9bd4c17c6ea839feaaa2207e04593d0ce70c`).
-  현재 개발 PC에는 Git LFS 클라이언트가 없어 기존 `Mapping.ply` 포인터는
-  새 PLY object로 바꾸지 않았다. PLY는 실행에 필요하지 않다.
-- 맵핑 원본 영상(`Mapping.webm`, `rviz2_view.webm`)은 용량 문제로 이 커밋에는 포함하지
-  않았다. 필요 시 별도 공유 경로를 확인할 것.
-- `Mapping.yaml`의 `origin`은 `Mapping.pgm` 좌하단 기준 맵 프레임 원점이며,
-  `frame_id`는 `map_catalog` 스키마 기준 `"map"`으로 취급한다.

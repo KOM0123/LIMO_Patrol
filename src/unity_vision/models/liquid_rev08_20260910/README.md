@@ -1,3 +1,5 @@
+> 2026-09-16 상태 갱신: 아래 내용은 해당 리비전의 과거 학습·배포 기록이다. 이번 코드 점검에서는 재학습, GPU 추론 및 평가 수치 재현을 수행하지 않았다. 현재 폴더의 모델 파일: `liquid_detector_rev08_finetuned.keras`. 실제 실행 엔진 경로는 [루트 README](../../../../README.md)의 설정 생성기로 지정한다.
+
 # 2026-09-10 액체 검출 모델 rev08 (limo_field_20260910 18→23장)
 
 원본: `/home/lyn/ai_docker/dataset/dl_images/liquid_spills/`.
@@ -37,3 +39,4 @@ ONNX 변환·정확도 확인 완료(objectness 오차 0.0007%, 박스 오차
 
 재배포(`ros2 run unity_vision unity_object_detector` 실행, `model_path`를
 새 `.engine`로)와 무선조종/nav2 재검증은 사용자 담당.
+

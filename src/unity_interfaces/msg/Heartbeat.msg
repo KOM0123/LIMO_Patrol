@@ -1,5 +1,3 @@
-# /unity/admin/heartbeat payload. Admin UI publishes this periodically while
-# running; unity_ui_bridge tracks its freshness to classify NetworkState.
+# 관리자 화면의 주기 신호이다. 수신 시간으로 연결 신선도를 판정한다.
 builtin_interfaces/Time stamp
-# Producer id, e.g. unity_admin_ui.
 string source

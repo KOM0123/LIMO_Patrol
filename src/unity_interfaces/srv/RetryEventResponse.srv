@@ -1,0 +1,6 @@
+# 관리자 승인으로 실패한 우회 단계만 재시도한다.
+string event_id
+string auth_token
+---
+bool accepted false
+string result_code

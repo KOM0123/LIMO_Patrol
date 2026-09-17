@@ -23,6 +23,7 @@ if(BUILD_TESTING)
   ament_add_pytest_test(
     test_unity_system_launch test/test_unity_system_launch.py
   )
+  ament_add_pytest_test(test_full_launch test/test_full_launch.py)
 endif()
 
 ament_package()

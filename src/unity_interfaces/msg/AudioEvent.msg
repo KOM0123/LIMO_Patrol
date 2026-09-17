@@ -1,20 +1,15 @@
-# /unity/audio/event payload. Formalizes IF-117 (was custom/string status).
+# 음성 알림은 주행 허가나 정지 완료 신호가 아니다.
 uint8 DANGER=1
 uint8 ERROR=2
 uint8 MISSION=3
 uint8 INFO=4
 
 builtin_interfaces/Time stamp
-# Producer node id, e.g. unity_safety_supervisor, unity_event_manager.
 string source
-# Stable code for this notification kind, e.g. LIDAR_OBSTACLE, EVENT_ACTIVE.
 string event_code
 uint8 priority
-# Human-readable text for UI display; not guaranteed to be spoken verbatim.
 string text
-# Key into the local sound asset catalog (a pre-recorded WAV); empty means
-# speak `text` instead via local, offline TTS (2026-09-08).
+# 비어 있으면 text를 오프라인 TTS로 합성한다.
 string sound_key
-# De-duplication key; repeats of the same key within the notifier's
-# min_repeat_interval_sec are suppressed. Empty disables de-duplication.
+# 같은 키의 반복 알림은 제한한다. 빈 값은 중복 제한을 사용하지 않는다.
 string dedup_key

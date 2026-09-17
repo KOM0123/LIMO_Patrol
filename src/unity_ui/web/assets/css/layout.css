@@ -1,0 +1,136 @@
+/* 패널 높이와 위치를 문서 흐름으로 배치해 작은 화면에서 겹침을 방지한다. */
+.app {
+  grid-template-rows: 70px auto 28px;
+  max-width: 1920px;
+  margin: 0 auto;
+}
+.app main {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: 20px;
+  align-items: stretch;
+}
+.top-row {
+  grid-column: 1 / -1;
+  grid-template-columns: minmax(0, 1.6fr) minmax(0, 1fr);
+}
+.top-row .robot-card {
+  grid-template-columns: minmax(0, 1fr) minmax(0, 1fr) minmax(0, 1.5fr);
+}
+.top-row .telemetry {
+  grid-column: 1 / -1;
+}
+.bottom-row {
+  display: contents;
+}
+.app main > *,
+.robot-card > *,
+.camera-panel-header > * {
+  min-width: 0;
+}
+.camera-panel,
+.map-panel,
+.activity-panel,
+.pm2-panel,
+.log-overlay {
+  position: relative;
+  inset: auto;
+  width: 100%;
+  margin: 0;
+  transform: none;
+}
+.camera-panel,
+.map-panel {
+  height: 460px;
+}
+.camera-panel-header {
+  flex-wrap: wrap;
+  gap: 10px;
+}
+.map-controls {
+  flex-wrap: wrap;
+}
+.map-controls button {
+  flex-shrink: 0;
+  white-space: nowrap;
+}
+.drive-body {
+  grid-template-columns: 180px minmax(0, 1fr);
+  gap: 20px;
+}
+.activity-panel {
+  max-height: 380px;
+}
+.pm2-panel,
+.log-overlay {
+  height: 280px;
+  z-index: auto;
+}
+.pm2-grid {
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+}
+.log-overlay.collapsed {
+  height: 54px;
+}
+@media (max-width: 1100px) {
+  .top-row {
+    grid-template-columns: minmax(0, 1fr);
+  }
+  .top-row .robot-card,
+  .mission-setup {
+    height: auto;
+    min-height: 96px;
+  }
+  .mission-setup {
+    grid-template-columns: auto minmax(0, 1fr);
+  }
+}
+@media (max-width: 900px) {
+  .app main {
+    grid-template-columns: minmax(0, 1fr);
+  }
+  .app {
+    padding: 12px;
+  }
+  .camera-panel,
+  .map-panel {
+    height: 440px;
+  }
+  .activity-panel {
+    max-height: none;
+  }
+}
+@media (max-width: 600px) {
+  .top-row .robot-card {
+    grid-template-columns: minmax(0, 1fr);
+  }
+  .drive-body,
+  .mission-setup {
+    grid-template-columns: minmax(0, 1fr);
+  }
+  .mission-controls {
+    grid-template-columns: minmax(0, 1fr);
+  }
+  .dpad {
+    justify-content: center;
+  }
+  .header {
+    padding: 0 12px;
+    gap: 8px;
+  }
+  .header-actions {
+    gap: 6px;
+  }
+  .role-badge {
+    max-width: 100px;
+    overflow: hidden;
+    text-overflow: ellipsis;
+    white-space: nowrap;
+  }
+  .camera-panel-header {
+    padding: 14px;
+  }
+  .map-panel {
+    height: 500px;
+  }
+}

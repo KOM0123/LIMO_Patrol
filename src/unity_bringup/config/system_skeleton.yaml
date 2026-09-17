@@ -1,482 +1,377 @@
-{
-  "schema_version": 1,
-  "kind": "architecture_inventory_not_launch",
-  "runtime_ready": false,
-  "support_libraries": [
-    {
-      "package": "unity_navigation",
-      "source": "unity_navigation/keepout_journal.py",
-      "implementation": "file_io_tested",
-      "purpose": "지도 버전별 제한구역 등록과 해제 JSONL 이력 및 재시작 복원"
-    },
-    {
-      "package": "unity_mission",
-      "source": "unity_mission/detour_core.py",
-      "implementation": "unit_tested",
-      "purpose": "우회 후보 경로의 보수적 costmap 점유 검사"
-    },
-    {
-      "package": "unity_mission",
-      "source": "unity_mission/detour_runtime.py",
-      "implementation": "unit_tested",
-      "purpose": "모의 action으로 취소, 경로 준비, Safety 승인, 도착 경계 검증"
-    },
-    {
-      "package": "unity_safety",
-      "source": "unity_safety/detour_guard.py",
-      "implementation": "unit_tested",
-      "purpose": "사건별 우회 허가와 실행 heartbeat lease 검증"
-    },
-    {
-      "package": "unity_safety",
-      "source": "unity_safety/stop_confirmation.py",
-      "implementation": "unit_tested",
-      "purpose": "요청 이후 odometry freshness와 연속 정지 구간 확인"
-    },
-    {
-      "package": "unity_vision",
-      "source": "unity_vision/frame_cache.py",
-      "implementation": "unit_tested",
-      "purpose": "동일 획득 header 결합, bounded TTL 영상 캐시"
-    },
-    {
-      "package": "unity_vision",
-      "source": "unity_vision/map3d_core.py",
-      "implementation": "file_io_tested",
-      "purpose": "voxel 누적 상한 및 별도 PLY 파일 저장"
-    },
-    {
-      "package": "unity_event",
-      "source": "unity_event/response_core.py",
-      "implementation": "unit_tested",
-      "purpose": "대응 순서, 소유자와 ID 및 완료 증거 대조"
-    },
-    {
-      "package": "unity_navigation",
-      "source": "unity_navigation/mask_core.py",
-      "implementation": "unit_tested",
-      "purpose": "Keepout 원형 영역 raster와 global costmap 금지 셀 대조"
-    },
-    {
-      "package": "unity_event",
-      "source": "unity_event/event_core.py",
-      "implementation": "file_io_tested",
-      "purpose": "확정 관측의 사건 등록, 중복 처리, 상태 변경과 재활성화"
-    },
-    {
-      "package": "unity_event",
-      "source": "unity_event/file_log.py",
-      "implementation": "file_io_tested",
-      "purpose": "명시적 로컬 루트에서 사진 및 JSONL 저장과 재조회"
-    },
-    {
-      "package": "unity_safety",
-      "source": "unity_safety/safety_core.py",
-      "implementation": "unit_tested",
-      "purpose": "LiDAR 장애물/health/e-stop 안전 판정과 소스 우선순위 속도 선택(2026-09-04 테스트 추가로 등록)"
-    },
-    {
-      "package": "unity_mission",
-      "source": "unity_mission/mission_core.py",
-      "implementation": "unit_tested",
-      "purpose": "Waypoint/Trajectory 검증, 순찰·일시정지·복귀 상태 전이와 재시도(2026-09-04 신규)"
-    },
-    {
-      "package": "unity_vision",
-      "source": "unity_vision/localizer_core.py",
-      "implementation": "unit_tested",
-      "purpose": "ROI/mask 유효 depth 중앙값 역투영과 optical frame -> map 변환(2026-09-04 신규)"
-    },
-    {
-      "package": "unity_navigation",
-      "source": "unity_navigation/keepout_core.py",
-      "implementation": "unit_tested",
-      "purpose": "keepout zone 등록/복원/해제 레지스트리. 실제 Nav2 효과는 현장 검증 필요"
-    },
-    {
-      "package": "unity_vision",
-      "source": "unity_vision/liquid_detector_core.py",
-      "implementation": "unit_tested",
-      "purpose": "2026-09-07 rev02 액체 그리드 출력 검증, NMS 및 원본 영상 박스 좌표 변환"
-    },
-    {
-      "package": "unity_utils",
-      "source": "unity_utils/startup_core.py",
-      "implementation": "unit_tested",
-      "purpose": "필수 출발 인터록의 초기 실패, 상태 사유, freshness 및 시계 역행 판정"
-    }
-  ],
-  "nodes": [
-    {
-      "id": "unity_limo_status_adapter",
-      "package": "unity_utils",
-      "module": "limo_status_adapter",
-      "host": "limo",
-      "implementation": "implemented_mock_tested",
-      "source": "unity_utils/limo_status_adapter.py",
-      "executable": "unity_limo_status_adapter",
-      "inputs": [
-        "/limo_status"
-      ],
-      "outputs": [
-        "/unity/limo_status"
-      ],
-      "purpose": "수신 시각 기반 원본 상태 보존과 stale 판정"
-    },
-    {
-      "id": "unity_startup_monitor",
-      "package": "unity_utils",
-      "module": "startup_monitor",
-      "host": "limo",
-      "implementation": "implemented_build_verified",
-      "source": "unity_utils/startup_monitor.py",
-      "executable": "unity_startup_monitor",
-      "inputs": [
-        "센서 freshness",
-        "TF와 lifecycle",
-        "저장소 쓰기",
-        "최종 속도 발행자 검사"
-      ],
-      "outputs": [
-        "/unity/system/readiness"
-      ],
-      "purpose": "필수 센서, 지도, TF, Nav2, 모델, 저장소와 안전 제어의 출발 준비 검사"
-    },
-    {
-      "id": "unity_mission_manager",
-      "package": "unity_mission",
-      "module": "mission_manager",
-      "host": "limo",
-      "implementation": "implemented_build_verified",
-      "source": "unity_mission/mission_manager.py",
-      "executable": "unity_mission_manager",
-      "inputs": [
-        "/unity/mission/command",
-        "/unity/system/readiness",
-        "/unity/safety/state",
-        "/unity/events",
-        "/unity/event_response/state"
-      ],
-      "outputs": [
-        "/unity/mission/state",
-        "/unity/event_response/state"
-      ],
-      "purpose": "경로와 Waypoint를 읽고 Nav2 goal, 순찰 회차와 임무 요청 관리",
-      "planned_services": [
-        {
-          "name": "/unity/mission/execute_event_step",
-          "type": "unity_interfaces/srv/ExecuteEventStep"
-        }
-      ],
-      "implementation_note": "2026-09-04: mission_core.MissionModel 기반 START/PAUSE/RESUME/CANCEL/RETURN, NavigateToPose 연동, 재시도, 배터리/안전 반응 구현. nav2_msgs를 사용자가 이 개발 PC에 설치해 import 확인 및 colcon build 통과. /unity/events 구독과 execute_event_step(DETOUR/CONTINUE) 서비스도 연결함 - decide_event_step_outcome()는 성공 판정을 Mission이 FAULT_NAVIGATION이 아닌지만 확인하는 임시 기준이며 실제 판정 범위는 후속 통합시험에서 구체화 필요(13_PERCEPTION_EVENT_FLOW.md 5절). mission_core.py 36개, geometry_utils.py 5개, decide_event_step_outcome 4개 테스트 통과. Node 클래스의 실제 ROS graph 동작(action 서버, 서비스, 타이머)은 아직 실행하지 않음. observe_battery()는 전압->퍼센트 보정표 미확정으로 여전히 미연결."
-    },
-    {
-      "id": "unity_safety_supervisor",
-      "package": "unity_safety",
-      "module": "safety_supervisor",
-      "host": "limo",
-      "implementation": "implemented_build_verified",
-      "source": "unity_safety/safety_supervisor.py",
-      "executable": "unity_safety_supervisor",
-      "inputs": [
-        "/odometry/filtered",
-        "/scan",
-        "/unity/limo_status",
-        "/diagnostics",
-        "/unity/safety/estop",
-        "/unity/safety/release"
-      ],
-      "outputs": [
-        "/unity/safety/state",
-        "/unity/event_response/state"
-      ],
-      "purpose": "LiDAR 장애물과 시스템 health 및 긴급정지로 안전 상태 판정",
-      "planned_services": [
-        {
-          "name": "/unity/safety/execute_event_step",
-          "type": "unity_interfaces/srv/ExecuteEventStep"
-        }
-      ],
-      "implementation_note": "2026-09-08: 즉시 zero safety limit, 요청 이후 odometry 연속 정지 확인, 전체 ID 보존, 중복/충돌 처리, 사건/대응 회차별 hold와 완료 분리. STOP→Event Manager SAVE_EVIDENCE 진입 callback 시험 통과. 새 필수 파라미터는 docs/20_STOP_CONFIRMATION.md 참고. 실차/ROS graph, 실제 우회와 관리자 인증은 미완료."
-    },
-    {
-      "id": "unity_velocity_arbiter",
-      "package": "unity_safety",
-      "module": "velocity_arbiter",
-      "host": "limo",
-      "implementation": "implemented_build_verified",
-      "source": "unity_safety/velocity_arbiter.py",
-      "executable": "unity_velocity_arbiter",
-      "inputs": [
-        "Nav2 중간 속도",
-        "제한 수동 속도",
-        "복귀 속도",
-        "/unity/safety/state"
-      ],
-      "implementation_note": "2026-09-04: safety_core.VelocityModel 기반. /cmd_vel_nav 하나만 구독하고 /unity/mission/state.state로 RETURN/NAV2를 분류(C-01 확정). import 확인 및 순수 함수(classify_nav_source) 7개 테스트 통과, Node 자체의 ROS graph 동작은 미확인.",
-      "outputs": [
-        "/cmd_vel",
-        "/unity/cmd_vel_final",
-        "/unity/velocity/source"
-      ],
-      "purpose": "안전 조건 아래에서 유효 속도 입력 하나를 선택하는 유일한 최종 발행자"
-    },
-    {
-      "id": "unity_object_detector",
-      "package": "unity_vision",
-      "module": "object_detector",
-      "host": "limo",
-      "implementation": "implemented_mock_tested",
-      "source": "unity_vision/object_detector.py",
-      "executable": "unity_object_detector",
-      "inputs": [
-        "/camera/color/image_raw"
-      ],
-      "outputs": [
-        "/unity/detections",
-        "/unity/detection_image"
-      ],
-      "purpose": "rev02 액체 박스 탐지와 주석 영상 생성. 2026-09-08 TensorRT로 재작성(TensorFlow 대신) - 실제 LIMO에서 엔진 로드+추론+탐지 결과 발행까지 확인함(docs/30)"
-    },
-    {
-      "id": "unity_liquid_segmenter",
-      "package": "unity_vision",
-      "module": "liquid_segmenter",
-      "host": "limo",
-      "implementation": "planned",
-      "source": "unity_vision/liquid_segmenter.py",
-      "executable": null,
-      "inputs": [
-        "/camera/color/image_raw",
-        "/unity/detections"
-      ],
-      "outputs": [
-        "/unity/liquid_masks"
-      ],
-      "purpose": "액체 후보 ROI에서 마스크와 면적 산출"
-    },
-    {
-      "id": "unity_detection_localizer",
-      "package": "unity_vision",
-      "module": "detection_localizer",
-      "host": "limo",
-      "implementation": "implemented_missing_system_dependency",
-      "source": "unity_vision/detection_localizer.py",
-      "executable": "unity_detection_localizer",
-      "inputs": [
-        "/unity/detections",
-        "/unity/liquid_masks",
-        "Depth와 CameraInfo",
-        "TF"
-      ],
-      "outputs": [
-        "/unity/localized_detections"
-      ],
-      "purpose": "Depth와 TF로 탐지 위치를 map 좌표에 배치"
-    },
-    {
-      "id": "unity_detection_confirmer",
-      "package": "unity_vision",
-      "module": "detection_confirmer",
-      "host": "limo",
-      "implementation": "implemented_build_verified",
-      "source": "unity_vision/detection_confirmer.py",
-      "executable": "unity_detection_confirmer",
-      "inputs": [
-        "/unity/localized_detections"
-      ],
-      "outputs": [
-        "/unity/confirmed_detections"
-      ],
-      "purpose": "같은 위치의 탐지가 시간 창 안에서 일정 횟수 이상 반복될 때만 확정 처리(2026-09-08 추가) - unity_event_manager의 confirmed_input_topic이 가리켜야 하는 토픽을 생산한다. confirm_count/confirm_window_sec/confirm_radius_m은 TBD-TEST"
-    },
-    {
-      "id": "unity_3d_mapper",
-      "package": "unity_vision",
-      "module": "mapper_3d",
-      "host": "limo",
-      "implementation": "implemented_build_verified",
-      "source": "unity_vision/mapper_3d.py",
-      "executable": "unity_3d_mapper",
-      "inputs": [
-        "PointCloud",
-        "TF"
-      ],
-      "outputs": [
-        "/unity/map3d/state"
-      ],
-      "purpose": "PointCloud 필터, map 변환, 3D 지도 누적과 저장(maps_3d/ 파일, 상태만 토픽 발행, 2026-09-04 확정 C-04)"
-    },
-    {
-      "id": "unity_event_manager",
-      "package": "unity_event",
-      "module": "event_manager",
-      "host": "limo",
-      "implementation": "implemented_build_verified",
-      "source": "unity_event/event_manager.py",
-      "executable": "unity_event_manager",
-      "inputs": [
-        "/unity/localized_detections",
-        "/unity/detection_image",
-        "/unity/events/set_status",
-        "/unity/event_response/state"
-      ],
-      "outputs": [
-        "/unity/events",
-        "/unity/event_response/state"
-      ],
-      "purpose": "사건 중복 제거, 사진과 JSONL 로그 저장 및 상태 변경 이력 관리",
-      "planned_services": [
-        {
-          "name": "/unity/events/execute_event_step",
-          "type": "unity_interfaces/srv/ExecuteEventStep"
-        }
-      ]
-    },
-    {
-      "id": "unity_navigation_adapter",
-      "package": "unity_navigation",
-      "module": "navigation_adapter",
-      "host": "limo",
-      "implementation": "implemented_build_verified",
-      "source": "unity_navigation/navigation_adapter.py",
-      "executable": "unity_navigation_adapter",
-      "inputs": [
-        "/unity/navigation/execute_event_step",
-        "/unity/navigation/release_manual_keepout",
-        "/map",
-        "/global_costmap/costmap",
-        "/unity/events"
-      ],
-      "outputs": [
-        "/unity/event_response/state",
-        "/unity/keepout/mask",
-        "/unity/keepout/filter_info"
-      ],
-      "purpose": "REGISTER_KEEPOUT(IF-122) 전용. stock Nav2가 아닌 Team Unity 소유 노드(C-05, 2026-09-04 신설)",
-      "implementation_note": "Nav2 Keepout Filter 마스크/정보 발행 및 신규 global costmap 금지 셀 확인. 2026-09-08 map ID/version별 JSONL 복원과 시나리오 1~4 최신 CLEARED 자동 해제 추가. 시나리오 5 인증 해제, local costmap, 실제 우회와 실차 검증은 미완료. docs/22_DETOUR_RECOVERY_AND_KEEPOUT_STORAGE.md 참고. 2026-09-16: 대시보드가 등록한 manual- 접두 존만 지울 수 있는 release_manual_keepout 서비스 추가(실제 감지 기반 존은 이 경로로 못 지움)."
-    },
-    {
-      "id": "limo_yolo_detector",
-      "package": "limo_yolo_detector",
-      "module": "yolo_detector_node",
-      "host": "limo",
-      "implementation": "implemented_missing_system_dependency",
-      "source": "limo_yolo_detector/yolo_detector_node.py",
-      "executable": "yolo_detector",
-      "inputs": [
-        "/camera/color/image_raw"
-      ],
-      "outputs": [
-        "/yolo/detections",
-        "/yolo/annotated_image",
-        "/unity/detections"
-      ],
-      "purpose": "일반 물체(볼트/박스/너트/팔레트) YOLO 탐지, TensorRT 추론. 2026-09-16 이전까지는 완전히 고립(구독자 0명)이었으나, unity_vision/object_detector.py와 동일한 Detection2DArray를 /unity/detections에 함께 발행하도록 수정 - class_id가 문자열이라 detection_localizer/detection_confirmer/event_manager는 코드 변경 없이 그대로 재사용됨. class_scenarios_json도 README의 실제 클래스명 기준으로 채움(bolt/nut→시나리오2, box/pallet→시나리오4, docs/13 표와 매칭) - 최종 확정은 YOLO/docs 담당자 확인 권장.",
-      "implementation_note": "conda 가상환경(dl_env) 활성화가 필요해 scripts/yolo_detector(bash 래퍼)로 실행 - console_scripts 방식이 아니지만, ros2 run/launch의 Node 액션은 둘을 동일하게 실행하므로 unity_system.launch.py에 다른 노드들과 똑같이 등록함. vision_msgs가 이 개발 환경에 설치돼 있지 않아 실제 import 검증은 못 함(ast 파싱만 확인) - unity_vision의 다른 노드들과 동일한 제약."
-    },
-    {
-      "id": "unity_audio_notifier",
-      "package": "unity_audio",
-      "module": "audio_notifier",
-      "host": "limo",
-      "implementation": "implemented_build_verified",
-      "source": "unity_audio/audio_notifier.py",
-      "executable": "unity_audio_notifier",
-      "inputs": [
-        "/unity/audio/event"
-      ],
-      "outputs": [],
-      "purpose": "위험, 오류와 임무 알림의 우선순위 큐 관리"
-    },
-    {
-      "id": "unity_ui_bridge",
-      "package": "unity_ui",
-      "module": "main",
-      "host": "limo",
-      "implementation": "implemented_not_build_verified",
-      "source": "unity_ui/main.py",
-      "executable": "unity_ui",
-      "inputs": [
-        "/odom",
-        "/amcl_pose",
-        "/map",
-        "/scan",
-        "/limo_status",
-        "/camera/color/image_raw/compressed",
-        "/unity/mission/state",
-        "/unity/keepout/mask",
-        "/unity/event_response/state"
-      ],
-      "outputs": [
-        "/unity/cmd_vel_manual",
-        "/initialpose"
-      ],
-      "purpose": "로그인 기반 웹 대시보드 하나로 통합된 원격 조작·모니터링 노드(관리자용 :8080, 읽기전용 공개 :8081 자체 HTTP 서버 내장). 이전 계획이던 unity_robot_ui/unity_admin_ui(정적 자산+rosbridge_suite)와 ui_bridge(하트비트+이력 API)를 대체 - 2026-09-14 대시보드 구현으로 전환. 수동 조작은 /unity/cmd_vel_manual로만 발행(velocity_arbiter가 최종 중재), 미션 시작/취소는 /unity/mission/command 서비스, keepout 등록/해제는 /unity/navigation/execute_event_step·/unity/navigation/release_manual_keepout 서비스를 통해서만 수행 - 2026-09-16 자체 발행/저장 우회 제거.",
-      "implementation_note": "2026-09-16: 이전 unity_robot_ui/unity_admin_ui 계획은 이 노드로 흡수되어 별도 노드가 아니게 됨(두 항목 삭제). unity_ws에 테스트 인프라가 아직 없어 자동 빌드 검증은 안 됨 - 격리된 ROS_DOMAIN_ID에서 실제 라이브 동작(수동조작/미션/keepout 전부)은 확인 완료(대화기록.md 2026-09-16)."
-    }
-  ],
-  "external_components": [
-    {
-      "id": "vendor_hardware",
-      "host": "limo",
-      "purpose": "LIMO base, Orbbec, YDLidar와 TF",
-      "integration": "planned_preserve_vendor"
-    },
-    {
-      "id": "state_estimation",
-      "host": "limo",
-      "purpose": "robot_localization EKF",
-      "integration": "ekf_config_only"
-    },
-    {
-      "id": "navigation2",
-      "host": "limo",
-      "purpose": "팀 지도, AMCL, Nav2, NavigateToPose",
-      "integration": "planned_ifpr_adaptation"
-    },
-    {
-      "id": "rosbridge_suite",
-      "host": "limo",
-      "purpose": "브라우저(roslibjs)에 ROS 토픽/서비스/액션 상태를 WebSocket으로 노출(기본 포트 9090)",
-      "integration": "planned_stock_package_ros-humble-rosbridge-suite"
-    },
-    {
-      "id": "web_video_server",
-      "host": "limo",
-      "purpose": "카메라 원본/탐지 주석 영상을 MJPEG HTTP 스트림으로 변환(기본 포트 8080)",
-      "integration": "planned_stock_package_ros-humble-web-video-server"
-    }
-  ],
-  "policies": {
-    "control_host": "limo",
-    "admin_role": "monitoring_and_requests",
-    "motion_mode": "four_differential",
-    "final_velocity_publisher": "unity_velocity_arbiter",
-    "obstacle_resume": "clear_zone_and_replan",
-    "estop_and_fault_release": "administrator_and_self_check",
-    "manual_timeout": "switch_to_valid_autonomous_else_stop"
-  },
-  "pending_decisions": [
-    "실차 정지 거리와 자동 재개 대기 시간",
-    "복귀 속도와 Nav2 속도의 통합 배선",
-    "인지 중간 결과 및 3D 출력 인터페이스",
-    "지도 좌표, 모델, 처리량과 저장 정책",
-    "담당자, 라이선스와 인증 방식"
-  ],
-  "event_response_contract": "unity_event/config/event_response_contract.yaml",
-  "planned_integration_endpoints": [
-    {
-      "name": "/unity/navigation/execute_event_step",
-      "type": "unity_interfaces/srv/ExecuteEventStep",
-      "owner": "future_unity_navigation_adapter_not_stock_nav2"
-    }
-  ],
-  "ui_contract": "unity_ui/config/ui_contract.yaml",
-  "storage_contract": {
-    "document": "docs/15_STORAGE_CONFIG.md",
-    "deployment_template": "unity_bringup/config/deployment.template.yaml",
-    "file_log_contract": "unity_event/config/file_log_contract.yaml",
-    "actual_paths_configured": false
-  }
-}
+schema_version: 1
+kind: architecture_inventory_not_launch
+runtime_ready: false
+support_libraries:
+- package: unity_navigation
+  source: unity_navigation/keepout_journal.py
+  implementation: file_io_tested
+  purpose: 지도 버전별 제한구역 등록과 해제 JSONL 이력 및 재시작 복원
+- package: unity_mission
+  source: unity_mission/detour_core.py
+  implementation: unit_tested
+  purpose: 우회 후보 경로의 보수적 costmap 점유 검사
+- package: unity_mission
+  source: unity_mission/detour_runtime.py
+  implementation: unit_tested
+  purpose: 모의 action으로 취소, 경로 준비, Safety 승인, 도착 경계 검증
+- package: unity_safety
+  source: unity_safety/detour_guard.py
+  implementation: unit_tested
+  purpose: 사건별 우회 허가와 실행 heartbeat lease 검증
+- package: unity_safety
+  source: unity_safety/stop_confirmation.py
+  implementation: unit_tested
+  purpose: 요청 이후 odometry freshness와 연속 정지 구간 확인
+- package: unity_vision
+  source: unity_vision/frame_cache.py
+  implementation: unit_tested
+  purpose: 동일 획득 header 결합, bounded TTL 영상 캐시
+- package: unity_vision
+  source: unity_vision/map3d_core.py
+  implementation: file_io_tested
+  purpose: voxel 누적 상한 및 별도 PLY 파일 저장
+- package: unity_event
+  source: unity_event/response_core.py
+  implementation: unit_tested
+  purpose: 대응 순서, 소유자와 ID 및 완료 증거 대조
+- package: unity_navigation
+  source: unity_navigation/mask_core.py
+  implementation: unit_tested
+  purpose: Keepout 원형 영역 raster와 global costmap 금지 셀 대조
+- package: unity_event
+  source: unity_event/event_core.py
+  implementation: file_io_tested
+  purpose: 확정 관측의 사건 등록, 중복 처리, 상태 변경과 재활성화
+- package: unity_event
+  source: unity_event/file_log.py
+  implementation: file_io_tested
+  purpose: 명시적 로컬 루트에서 사진 및 JSONL 저장과 재조회
+- package: unity_safety
+  source: unity_safety/safety_core.py
+  implementation: unit_tested
+  purpose: LiDAR 장애물/health/e-stop 안전 판정과 소스 우선순위 속도 선택
+- package: unity_mission
+  source: unity_mission/mission_core.py
+  implementation: unit_tested
+  purpose: Waypoint/Trajectory 검증, 순찰·일시정지·복귀 상태 전이와 재시도
+- package: unity_vision
+  source: unity_vision/localizer_core.py
+  implementation: unit_tested
+  purpose: ROI/mask 유효 depth 중앙값 역투영과 optical frame -> map 변환
+- package: unity_navigation
+  source: unity_navigation/keepout_core.py
+  implementation: unit_tested
+  purpose: keepout zone 등록/복원/해제 레지스트리. 실제 Nav2 효과는 현장 검증 필요
+- package: unity_vision
+  source: unity_vision/liquid_detector_core.py
+  implementation: unit_tested
+  purpose: 액체 그리드 출력 검증, NMS, 원본 영상 박스 좌표 변환
+- package: unity_utils
+  source: unity_utils/startup_core.py
+  implementation: unit_tested
+  purpose: 필수 출발 인터록의 초기 실패, 상태 사유, freshness 및 시계 역행 판정
+nodes:
+- id: unity_limo_status_adapter
+  package: unity_utils
+  module: limo_status_adapter
+  host: limo
+  implementation: implemented_offline_tested
+  source: unity_utils/limo_status_adapter.py
+  executable: unity_limo_status_adapter
+  inputs:
+  - /limo_status
+  outputs:
+  - /unity/limo_status
+  purpose: 수신 시각 기반 원본 상태 보존과 stale 판정
+- id: unity_startup_monitor
+  package: unity_utils
+  module: startup_monitor
+  host: limo
+  implementation: implemented_offline_tested
+  source: unity_utils/startup_monitor.py
+  executable: unity_startup_monitor
+  inputs:
+  - 센서 freshness
+  - TF와 lifecycle
+  - 저장소 쓰기
+  - 최종 속도 발행자 검사
+  - 액체·YOLO·병합 영상·위치 계산·확정 결과 각각의 수신 신선도
+  outputs:
+  - /unity/system/readiness
+  purpose: 필수 센서, 지도, TF, Nav2, 모델, 저장소와 안전 제어의 출발 준비 검사
+- id: unity_mission_manager
+  package: unity_mission
+  module: mission_manager
+  host: limo
+  implementation: implemented_offline_tested
+  source: unity_mission/mission_manager.py
+  executable: unity_mission_manager
+  inputs:
+  - /unity/mission/command
+  - /unity/system/readiness
+  - /unity/safety/state
+  - /unity/events
+  - /unity/event_response/state
+  outputs:
+  - /unity/mission/state
+  - /unity/event_response/state
+  purpose: 경로와 Waypoint를 읽고 Nav2 goal, 순찰 회차와 임무 요청 관리
+  services:
+  - name: /unity/mission/execute_event_step
+    type: unity_interfaces/srv/ExecuteEventStep
+- id: unity_safety_supervisor
+  package: unity_safety
+  module: safety_supervisor
+  host: limo
+  implementation: implemented_offline_tested
+  source: unity_safety/safety_supervisor.py
+  executable: unity_safety_supervisor
+  inputs:
+  - /odometry/filtered
+  - /scan
+  - /unity/limo_status
+  - /diagnostics
+  - /unity/safety/estop
+  - /unity/safety/release
+  outputs:
+  - /unity/safety/state
+  - /unity/event_response/state
+  purpose: LiDAR 장애물과 시스템 health 및 긴급정지로 안전 상태 판정
+  services:
+  - name: /unity/safety/execute_event_step
+    type: unity_interfaces/srv/ExecuteEventStep
+- id: unity_velocity_arbiter
+  package: unity_safety
+  module: velocity_arbiter
+  host: limo
+  implementation: implemented_offline_tested
+  source: unity_safety/velocity_arbiter.py
+  executable: unity_velocity_arbiter
+  inputs:
+  - Nav2 중간 속도
+  - 제한 수동 속도
+  - 복귀 속도
+  - /unity/safety/state
+  outputs:
+  - /cmd_vel
+  - /unity/cmd_vel_final
+  - /unity/velocity/source
+  purpose: 안전 조건 아래에서 유효 속도 입력 하나를 선택하는 유일한 최종 발행자
+- id: unity_object_detector
+  package: unity_vision
+  module: object_detector
+  host: limo
+  implementation: implemented_offline_tested
+  source: unity_vision/object_detector.py
+  executable: unity_object_detector
+  inputs:
+  - /camera/color/image_raw
+  outputs:
+  - /unity/liquid_detections
+  - /unity/liquid_detection_image
+  purpose: TensorRT 액체 박스 탐지. 제공된 Keras 파일은 별도 엔진 변환 필요
+- id: unity_liquid_segmenter
+  package: unity_vision
+  module: liquid_segmenter
+  host: limo
+  implementation: planned
+  source: unity_vision/liquid_segmenter.py
+  executable: null
+  inputs:
+  - /camera/color/image_raw
+  - /unity/detections
+  outputs:
+  - /unity/liquid_masks
+  purpose: 액체 후보 ROI에서 마스크와 면적 산출
+- id: unity_detection_localizer
+  package: unity_vision
+  module: detection_localizer
+  host: limo
+  implementation: implemented_offline_tested
+  source: unity_vision/detection_localizer.py
+  executable: unity_detection_localizer
+  inputs:
+  - /unity/detections
+  - Depth와 CameraInfo
+  - TF
+  outputs:
+  - /unity/localized_detections
+  purpose: 정렬된 깊이 영상과 TF로 박스 중앙 ROI를 map 좌표로 투영; 별도 분할 마스크 연결은 미구현
+- id: unity_detection_confirmer
+  package: unity_vision
+  module: detection_confirmer
+  host: limo
+  implementation: implemented_offline_tested
+  source: unity_vision/detection_confirmer.py
+  executable: unity_detection_confirmer
+  inputs:
+  - /unity/localized_detections
+  outputs:
+  - /unity/confirmed_detections
+  purpose: 다른 획득 프레임의 반복 관측만 확정하고 빈 결과도 처리 완료 신호로 발행
+- id: unity_3d_mapper
+  package: unity_vision
+  module: mapper_3d
+  host: limo
+  implementation: implemented_offline_tested
+  source: unity_vision/mapper_3d.py
+  executable: unity_3d_mapper
+  inputs:
+  - PointCloud
+  - TF
+  outputs:
+  - /unity/map3d/state
+  purpose: PointCloud 필터, map 변환, 3D 지도 누적과 저장(maps_3d/ 파일, 상태만 토픽 발행, 2026-09-04 확정 C-04)
+- id: unity_event_manager
+  package: unity_event
+  module: event_manager
+  host: limo
+  implementation: implemented_offline_tested
+  source: unity_event/event_manager.py
+  executable: unity_event_manager
+  inputs:
+  - /unity/confirmed_detections
+  - /camera/color/image_raw
+  - /unity/detection_image
+  - /unity/event_response/state
+  outputs:
+  - /unity/events
+  - /unity/event_response/state
+  purpose: 사건 중복 제거, 사진과 JSONL 로그 저장 및 상태 변경 이력 관리
+  services:
+  - name: /unity/events/set_status
+    type: unity_interfaces/srv/SetEventStatus
+  - name: /unity/events/retry
+    type: unity_interfaces/srv/RetryEventResponse
+- id: unity_navigation_adapter
+  package: unity_navigation
+  module: navigation_adapter
+  host: limo
+  implementation: implemented_offline_tested
+  source: unity_navigation/navigation_adapter.py
+  executable: unity_navigation_adapter
+  inputs:
+  - /unity/navigation/execute_event_step
+  - /unity/navigation/release_manual_keepout
+  - /map
+  - /global_costmap/costmap
+  - /unity/events
+  outputs:
+  - /unity/event_response/state
+  - /unity/keepout/mask
+  - /unity/keepout/filter_info
+  purpose: 원형 keepout 마스크와 filter_info 발행, global costmap 반영 확인, 수동 생성 존 해제; 현장 Nav2 효과는 미검증
+- id: limo_yolo_detector
+  package: limo_yolo_detector
+  module: yolo_detector_node
+  host: limo
+  implementation: implemented_offline_tested
+  source: limo_yolo_detector/yolo_detector_node.py
+  executable: yolo_detector
+  inputs:
+  - /camera/color/image_raw
+  outputs:
+  - /yolo/detections
+  - /yolo/annotated_image
+  - /unity/yolo_detections
+  purpose: YOLO 물체 탐지. UNITY_YOLO_PYTHON으로 ROS 호환 인터프리터 지정; 가중치 별도 필요
+- id: unity_audio_notifier
+  package: unity_audio
+  module: audio_notifier
+  host: limo
+  implementation: implemented_offline_tested
+  source: unity_audio/audio_notifier.py
+  executable: unity_audio_notifier
+  inputs:
+  - /unity/audio/event
+  outputs: []
+  purpose: 위험, 오류와 임무 알림의 우선순위 큐 관리
+- id: unity_ui_bridge
+  package: unity_ui
+  module: main
+  host: limo
+  implementation: implemented_offline_tested
+  source: unity_ui/main.py
+  executable: unity_ui
+  inputs:
+  - /odom
+  - /amcl_pose
+  - /map
+  - /scan
+  - /limo_status
+  - /camera/color/image_raw/compressed
+  - /unity/mission/state
+  - /unity/keepout/mask
+  - /unity/event_response/state
+  - /unity/safety/state
+  outputs:
+  - /unity/cmd_vel_manual
+  - /initialpose
+  purpose: 인증된 자체 HTTP 화면과 읽기 전용 공개 화면, SQLite 화면 기록 및 ROS 서비스 제어
+- id: unity_detection_merger
+  package: unity_vision
+  executable: unity_detection_merger
+  implementation: implemented_offline_tested
+  source: unity_vision/detection_merger.py
+  module: detection_merger
+  host: limo
+  inputs:
+  - /unity/liquid_detections
+  - /unity/yolo_detections
+  - /camera/color/image_raw
+  outputs:
+  - /unity/detections
+  - /unity/detection_image
+  purpose: 동일 획득 헤더의 탐지 배열과 주석 영상 병합
+external_components:
+- id: vendor_hardware
+  host: limo
+  purpose: LIMO base, 카메라, LiDAR, TF
+  integration: 외부 장비 overlay 필요. old_limo_ros2는 COLCON_IGNORE로 비활성
+- id: state_estimation
+  host: limo
+  purpose: robot_localization EKF
+  integration: 외부 WEGO launch 사용; 실제 TF 신선도 확인 필요
+- id: navigation2
+  host: limo
+  purpose: AMCL 및 Nav2
+  integration: 프로젝트 localization.launch.py와 navigation_only_launch.filled.py 사용. wego_2d_nav 의존성 제거. 실주행
+    미검증
+policies:
+  control_host: limo
+  admin_role: monitoring_and_requests
+  motion_mode: four_differential
+  final_velocity_publisher: unity_velocity_arbiter
+  obstacle_resume: clear_zone_and_replan
+  estop_and_fault_release: administrator_and_self_check
+  manual_timeout: switch_to_valid_autonomous_else_stop
+pending_decisions:
+- 실차 거리·속도·정지 시간 검증
+- home_waypoint와 보정된 BatteryState 발행원 결정
+- 시나리오 5 작업 구역 해제와 분할 모델 및 전체 이벤트 웹 이력 기능 구현
+- 프로젝트 소유자·라이선스 메타데이터 확정
+event_response_contract: unity_event/config/event_response_contract.yaml
+ui_contract: unity_ui/config/ui_contract.yaml
+storage_contract:
+  deployment_template: unity_bringup/config/deployment.template.yaml
+  file_log_contract: unity_event/config/file_log_contract.yaml
+  actual_paths_configured: false
+optional_processes:
+- package: unity_display_ui
+  executable: unity_display_ui
+  port: 8090
+  purpose: 통합 런치에서 기본 포함하는 인증된 후면 화면
+verification:
+  date: '2026-09-17'
+  scope: 생성 ROS 타입, 설치 자산, 모의 서비스/action, 로컬 HTTP 회귀 테스트 및 로봇 실기 colcon 빌드/테스트
+  physical_robot: false
+  gpu_inference: false
+  full_colcon_build: true
+  liquid_yolo_tts_assets_confirmed: true
+launch_entrypoint:
+  integrated: unity_full.launch.py
+  core: unity_system.launch.py
+  navigation: unity_navigation/limo_navigation.launch.py
+  drivers_default: false
+  rear_display_default: true
+  preflight: unity_utils.runtime_validation.validate_runtime
