@@ -1,94 +1,22 @@
-# PARTIAL fill, 2026-09-14 - copy of the template, not the template itself.
-# Filled in what our own work (liquid detector: unity_vision), the map
-# decision, and wego_2d_nav's nav2 config (velocity/accel/decel/inflation/
-# footprint) together resolved today. IMPORTANT: wego_2d_nav is WEGO's own
-# vendor-shipped package (package.xml maintainer: wego-robotics.com), not
-# something this team field-tuned - its numbers are a reasonable generic
-# starting point (better than an unfounded guess), not an independently
-# validated safety threshold for this specific building/policy. Treat the
-# values derived from it below as provisional until spot-checked on the
-# real robot; NOT a fresh physical test campaign, see 대화기록.md
-# 2026-09-14. unity_detection_confirmer's confirm_count/window/radius are
-# filled too, but from the same kind of informed-estimate basis (see that
-# section's own comment) - no raw per-frame detection log exists to derive
-# them empirically. 2026-09-16 update: waypoint/trajectory files are now
-# filled (43 real waypoints, one indoor and one outdoor patrol trajectory - see
-# unity_navigation/waypoints|trajectories/*.filled.yaml and 대화기록.md).
-# class_scenarios_json now includes YOLO's 4 real classes too (see that
-# key's own comment below for the docs/13-grounded mapping). Still
-# deliberately left out: model_path - belongs to whoever owns that
-# deployment. Do NOT treat this as ready to launch without it - it will
-# still fail fast on
-# the first still-missing value, exactly as intended.
-#
-# Filled this pass:
-# - unity_object_detector: score_threshold/nms_iou/max_inference_hz, matching
-#   what every rev04-rev09 field verification actually used
-#   (max_inference_hz=5.0 for sustained live runs; use 30.0 only for short
-#   one-off verification scripts, not here). model_path is intentionally
-#   left TBD-DEPLOY - it must point at whichever revision's .engine is
-#   actually current at deploy time.
-# - unity_detection_localizer: depth_is_aligned_to_color=true and the real
-#   aligned_depth_topic/camera_info_topic, confirmed 2026-09-14
-#   (align_mode: HW on the live camera node; detection_localizer.py no
-#   longer requires zero-distortion calibration, see 대화기록.md same date).
-# - unity_navigation_adapter / unity_event_manager: map_id/map_version set
-#   to mapping_20260914 revision 2, copied from the LIMO's confirmed
-#   ~/Mapping/mapping.yaml + mapping.pgm on 2026-09-16.
-#   completed_map_confirmed:=true on that basis.
-# - unity_event_manager: class_scenarios_json now also maps YOLO's 4 real
-#   classes (bolt/nut->2, box/pallet->4) - confirmed against
-#   limo_yolo_detector/README.md and docs/13's scenario table, not a
-#   guess, see 대화기록.md 2026-09-16.
-#
-# Combined ROS 2 parameter file for unity_system.launch.py.
-#
-# ros2 launch matches each top-level key to the node of the same name and
-# ignores the rest, so one file covers every node. This is a TEMPLATE, not a
-# ready-to-deploy file: every value below is either (a) a software-only
-# constant that already had a vetted code default, now made explicit, or
-# (b) commented out because it is a real-world value nobody has confirmed
-# yet (docs/19..25's pending_decisions, or a path that depends on a map/
-# waypoint set that does not exist). Copy this file, fill in every
-# commented-out key, and only then point unity_system.launch.py's
-# params_file argument at your copy. Launching with this template as-is is
-# expected to fail fast on the first node that needs a missing value - that
-# is the intended fail-closed behavior (see each node's own `_required*`
-# helper), not a bug in this file.
-#
-# TBD-TEST: a real-world threshold nobody has measured/decided (docs/19
-# pending_decisions #1: stop distance and auto-resume wait time).
-# TBD-IF: a real ROS topic/type/frame name that must be read off the actual
-# running LIMO ROS graph, not guessed.
-# TBD-HW: depends on hardware/config not confirmed here (e.g. whether the
-# depth stream is truly aligned to the color image).
-# TBD-DEPLOY: depends on a deployment artifact that doesn't exist yet (a
-# completed map, a waypoint/trajectory catalog, a sound catalog).
-
+# 장비별 기준 설정. 모델과 저장 경로는 unity_prepare_runtime으로 지정한다.
+# 기존 임계값을 보존했으며 실제 센서 정렬·TF·안전 거리의 현장 검증은 별도로 필요하다.
 unity_limo_status_adapter:
   ros__parameters:
-    stale_timeout_sec: 1.5    # matches the node's own vetted default
-    publish_rate_hz: 10.0     # matches the node's own vetted default
+    stale_timeout_sec: 1.5
+    publish_rate_hz: 10.0
 
 unity_startup_monitor:
   ros__parameters:
-    freshness_timeout_sec: 2.0   # TBD-TEST: placeholder, not measured on real LIMO
+    # perception 체인(액체탐지+YOLO+병합+위치추정+확정) 5단계가 전부 이 시간 안에
+    # 갱신돼야 ready 유지. 전체 스택(Nav2+8개 unity노드+YOLO+액체탐지) 동시 구동 시
+    # Jetson에서 YOLO가 CPU 40~50%로 병목돼 2.0초로는 상시 STALE - 8.0으로 완화
+    # (2026-09-17 실측)
+    freshness_timeout_sec: 8.0
     publish_rate_hz: 2.0
-    # 2026-09-16: real deployed path per unity_navigation/launch/
-    # limo_navigation.launch.py's own map_dir construction
-    # (get_package_share_directory('unity_navigation')/maps/mapping_20260914/*) -
-    # not a home-directory guess, matches what that launch file actually loads.
     required_asset_paths:
-      - "/home/wego/unity_ws/install/unity_navigation/share/unity_navigation/maps/mapping_20260914/Mapping.yaml"
-      - "/home/wego/unity_ws/install/unity_navigation/share/unity_navigation/maps/mapping_20260914/Mapping.pcd"
-    event_storage_path: "/home/wego/unity_runtime"  # must equal runtime_root
-      # below (unity_navigation_adapter/unity_event_manager/unity_3d_mapper) -
-      # unlike those nodes' own KeepoutJournal (auto-mkdir), check_storage()
-      # requires this directory to already exist: run
-      # `mkdir -p /home/wego/unity_runtime` on LIMO once before first launch.
-    # 2026-09-16: exact lifecycle_nodes lists from wego_2d_nav's own
-    # localization_launch.py (map_server, amcl) + navigation_only_launch.py
-    # (the rest) - vendor source, not guessed.
+      - "package://unity_navigation/maps/mapping_20260914/mapping.yaml"
+      - "package://unity_navigation/maps/mapping_20260914/mapping.pcd"
+    event_storage_path: ""
     required_lifecycle_nodes:
       - "map_server"
       - "amcl"
@@ -99,116 +27,72 @@ unity_startup_monitor:
       - "bt_navigator"
       - "waypoint_follower"
       - "velocity_smoother"
-    expected_cmd_vel_node: "unity_velocity_arbiter"  # confirmed: it's the
-      # only node in this project that publishes /cmd_vel
-      # (unity_safety/velocity_arbiter.py), matching its own
-      # super().__init__('unity_velocity_arbiter') node name.
+    expected_cmd_vel_node: "unity_velocity_arbiter"
 
 unity_safety_supervisor:
   ros__parameters:
     publish_rate_hz: 10.0
-    # 2026-09-14: derived from wego_2d_nav's nav2 config
-    # (~/wego_ws/src/wego_2d_nav/params/diff_navigation_params.yaml on LIMO,
-    # not in this repo - this is WEGO's own vendor-shipped package, a
-    # generic reasonable starting point, not something this team field-
-    # tuned) rather than a fresh physical stop-distance campaign -
-    # see 대화기록.md same date for the reasoning (small absolute values at
-    # patrol speed + software-ramped deceleration make the physical numbers
-    # largely computable, not a noisy unknown). Not independently field-
-    # confirmed on the real robot; revisit if patrol speed or the nav2
-    # velocity_smoother tuning ever changes.
-    linear_limit_mps: 0.25       # = velocity_smoother max_velocity[x]
-    angular_limit_radps: 0.55    # = velocity_smoother max_velocity[theta]
-    slow_linear_mps: 0.12        # ~half of linear_limit_mps
-    slow_angular_radps: 0.28     # ~half of angular_limit_radps
-    stop_distance_m: 0.15        # v^2/(2*decel) at 0.25 m/s, decel=1.0 m/s^2
-      # (velocity_smoother max_decel[x]) is ~0.03m; rounded up generously to
-      # absorb command latency/wheel slip the pure kinematics don't capture.
-    clear_distance_m: 0.30       # 2026-09-16: values swapped after a live
-      # crash (`require stop <= clear <= slow distance`) - safety_core.py
-      # exits the STOPPED latch once distance >= clear_distance, and
-      # separately treats distance <= slow_distance as the (wider) reduced-
-      # speed zone, so clear must be the SMALLER of the two, not the
-      # larger. 2x stop_distance_m - short recovery out of a full stop.
-    slow_distance_m: 0.40        # beyond clear_distance_m + inflation_radius
-      # (0.2m, from the same nav2 config's costmap inflation_radius) - the
-      # wider cautious-speed zone persists until well past the stop-latch
-      # recovery point.
-    clear_seconds: 2.0           # policy: dwell time before declaring clear
-    observation_timeout_sec: 2.0 # policy
-    replan_timeout_sec: 5.0      # policy: generous vs. typical local-map replan time
-    front_half_angle_rad: 1.047  # 60 degrees - policy choice for the front
-      # safety cone, not derived from a specific LiDAR spec here
-    detour_health_timeout_sec: 3.0   # policy
-    detour_lease_sec: 10.0           # policy: should exceed detour_timeout_sec below
-    detour_proof_timeout_sec: 5.0    # policy
-    standstill_linear_tolerance_mps: 0.01   # = velocity_smoother
-      # deadband_velocity[x] - the same "small enough to count as zero"
-      # threshold nav2's own smoother already uses on this robot.
-    standstill_angular_tolerance_radps: 0.02  # = deadband_velocity[theta]
-    standstill_duration_sec: 0.5     # policy
-    stop_odom_timeout_sec: 5.0       # policy
-    stop_response_timeout_sec: 3.0   # policy
-    stop_odom_child_frame: "base_link"  # inferred from nav2's own
-      # robot_base_frame: base_link (diff_navigation_params.yaml) - NOT
-      # live-confirmed against /odometry/filtered itself, since that topic
-      # only exists while the EKF/localization stack is actually running
-      # (only /odom was live when checked 2026-09-14). Spot-check with
-      # `ros2 topic echo /odometry/filtered --once` next time nav2 is up.
+    linear_limit_mps: 0.25
+    angular_limit_radps: 0.55
+    slow_linear_mps: 0.12
+    slow_angular_radps: 0.28
+    liquid_score_threshold: 0.5
+    liquid_scenario_id: 1
+    liquid_pair_window_sec: 2.0
+    liquid_clear_seconds: 1.0
+    liquid_stream_timeout_sec: 1.0
+    stop_distance_m: 0.15
+    clear_distance_m: 0.30
+    slow_distance_m: 0.40
+    clear_seconds: 2.0
+    observation_timeout_sec: 2.0
+    replan_timeout_sec: 5.0
+    front_half_angle_rad: 1.047
+    detour_health_timeout_sec: 3.0
+    detour_lease_sec: 10.0
+    detour_proof_timeout_sec: 5.0
+    standstill_linear_tolerance_mps: 0.01
+    standstill_angular_tolerance_radps: 0.02
+    standstill_duration_sec: 0.5
+    stop_odom_timeout_sec: 5.0
+    stop_response_timeout_sec: 3.0
+    stop_odom_child_frame: "base_link"
 
 unity_velocity_arbiter:
   ros__parameters:
-    # Same nav2-config-derived basis as unity_safety_supervisor above.
-    return_timeout_sec: 2.0        # policy
-    manual_timeout_sec: 1.0        # policy: short, a teleop watchdog
-    nav2_timeout_sec: 1.0          # policy
-    safety_timeout_sec: 1.0        # policy
-    linear_acceleration_mps2: 0.8    # = velocity_smoother max_accel[x]
-    angular_acceleration_radps2: 1.2 # = velocity_smoother max_accel[theta]
-    max_ramp_seconds: 0.5   # covers both linear_limit_mps/decel (~0.25s) and
-      # angular_limit_radps/decel (~0.46s) with a small margin
-    mission_state_timeout_sec: 2.0   # policy
-    output_rate_hz: 20.0    # = velocity_smoother's own smoothing_frequency
+    return_timeout_sec: 2.0
+    manual_timeout_sec: 1.0
+    nav2_timeout_sec: 1.0
+    safety_timeout_sec: 1.0
+    linear_acceleration_mps2: 0.8
+    angular_acceleration_radps2: 1.2
+    max_ramp_seconds: 0.5
+    mission_state_timeout_sec: 2.0
+    output_rate_hz: 20.0
 
 unity_mission_manager:
   ros__parameters:
-    retry_count: 2                    # code default
-    retry_interval_sec: 2.0           # code default
-    loop_delay_sec: 5.0               # code default
-    home_return_battery_percent: 30.0 # code default; SR-024 conversion table still TBD
-    publish_rate_hz: 2.0              # code default
-    # 2026-09-16: 43 real waypoints, six classroom-area routes and one
-    # indoor/outdoor patrol routes. package:// keeps this portable.
+    retry_count: 2
+    retry_interval_sec: 2.0
+    loop_delay_sec: 5.0
+    home_return_battery_percent: 30.0
+    publish_rate_hz: 2.0
     waypoint_file: "package://unity_navigation/waypoints/waypoints.filled.yaml"
     trajectory_file: "package://unity_navigation/trajectories/trajectories.filled.yaml"
-    obstacle_block_timeout_sec: 5.0   # policy, 2026-09-14 (see safety_supervisor's note)
-    detour_freshness_sec: 5.0         # policy: comfortably under safety's detour_lease_sec
-    detour_timeout_sec: 20.0          # policy: generous budget for a full detour maneuver
-    detour_clearance_m: 0.46          # matches keepout_radius_m below
-    detour_goal_tolerance_m: 0.15     # policy, typical nav2 goal tolerance order of magnitude
+    obstacle_block_timeout_sec: 5.0
+    detour_freshness_sec: 5.0
+    detour_timeout_sec: 20.0
+    detour_clearance_m: 0.46
+    detour_goal_tolerance_m: 0.15
 
 unity_navigation_adapter:
   ros__parameters:
-    completed_map_confirmed: true     # 2026-09-16: Mapping folder confirmed
-      # as the new source. Revision 2 preserves resolution/origin and all
-      # 43 unique waypoint poses while updating 8,865 occupancy pixels.
-    application_timeout_sec: 5.0      # code default
+    completed_map_confirmed: true
+    application_timeout_sec: 5.0
     map_id: "mapping_20260914"
     map_version: "2"
-    keepout_radius_m: 0.46  # 2026-09-16 revision: robot front (bumper)
-      # can't visually confirm a floor-level hazard closer than ~0.30m
-      # (real measurement, camera vision lower edge on LIMO) + footprint's
-      # front overhang from base_link (~0.16m, wego_2d_nav footprint
-      # [[-0.16,-0.11],[0.16,0.11]]) = 0.46m from robot center. Supersedes
-      # the previous 0.35m (footprint half-diagonal + costmap
-      # inflation_radius alone), which didn't account for the camera's
-      # blind zone - LIDAR (/scan, used by unity_safety_supervisor) covers
-      # solid obstacles inside that radius but cannot see flat liquid at
-      # all, so the vision blind spot has to be covered by this margin
-      # instead.
-    runtime_root: "/home/wego/unity_runtime"  # KeepoutJournal auto-creates
-      # this (mkdir parents=True) - no pre-existing dir needed here, unlike
-      # unity_startup_monitor's event_storage_path above (same value).
+    keepout_radius_m: 0.46
+    runtime_root: ""
 
 unity_event_manager:
   ros__parameters:
@@ -216,172 +100,76 @@ unity_event_manager:
     dedup_window_sec: 5.0
     frame_ttl_sec: 2.0
     response_timeout_sec: 30.0
-    runtime_root: "/home/wego/unity_runtime"  # same value as unity_navigation_adapter/
-      # unity_startup_monitor above - auto-created by this node's own log helpers.
+    runtime_root: ""
     class_scenarios_json: '{"liquid": 1, "bolt": 2, "nut": 2, "box": 4, "pallet": 4}'
-      # 2026-09-16: limo_yolo_detector/README.md confirms its 4 real
-      # class_id strings (bolt/box/nut/pallet, not a guess), matched
-      # against docs/13's own scenario table: 2="낙하물과 방치 공구"
-      # (bolt/nut - small dropped hardware) and 4="팔레트 또는 상자의
-      # 통로 침범" (pallet/box - literal match). Scenarios 3/5/6 have no
-      # corresponding YOLO class yet. docs/13 asks that this mapping be
-      # explicitly confirmed before model integration, not just inferred -
-      # this reasoning should still get a quick nod from the YOLO owner
-      # and whoever owns docs/13, not treated as silently final.
     map_id: "mapping_20260914"
     map_version: "2"
-    source_stream: "camera_color"  # the one camera stream this project uses
-    source_session_id: "unset-override-at-launch"  # only used as a metadata
-      # label on saved event records, not for dedup logic in this file - but
-      # it must be UNIQUE PER BRING-UP by design (docstring: "unique per
-      # camera bringup session"). This static file cannot generate that by
-      # itself; override it at actual launch time, e.g.
-      # `-p source_session_id:=$(date +%Y%m%dT%H%M%S)`, don't launch with
-      # this literal placeholder value.
-    confirmed_input_topic: "/unity/confirmed_detections"  # produced by
-      # unity_detection_confirmer (2026-09-08) - never point this at
-      # /unity/localized_detections (raw), the node refuses that.
+    source_stream: "camera_color"
+    source_session_id: "unset-override-at-launch"
+    confirmed_input_topic: "/unity/confirmed_detections"
 
 unity_detection_confirmer:
   ros__parameters:
-    # 2026-09-14: an informed starting choice from the confirmer's own
-    # design + this project's known max_inference_hz=5.0 (0.2s between
-    # frames), NOT derived from raw per-frame detection logs - every
-    # capture saved this project has already been thinned by
-    # capture_min_interval_sec, so there is no data distinguishing a
-    # single-frame glare blip from a sustained real detection at the raw
-    # frame rate. Revisit with real logging if false negatives/positives
-    # in the field suggest these are off.
-    confirm_count: 3        # a few consecutive sightings, not just one blip
-    confirm_window_sec: 3.0 # generous vs. 3 frames at 5 Hz (0.4s minimum)
-    confirm_radius_m: 0.4   # expected localizer position jitter across
-      # repeated depth+TF backprojections of the same real spot
+    confirm_count: 3
+    confirm_window_sec: 3.0
+    confirm_radius_m: 0.4
 
 unity_3d_mapper:
   ros__parameters:
-    max_voxels: 200000            # code default
-    max_points_per_frame: 20000   # code default
-    runtime_root: "/home/wego/unity_runtime"  # same value as the other
-      # runtime_root nodes above, but THIS node requires
-      # runtime_root/maps_3d to already exist (not auto-created, unlike
-      # KeepoutJournal) - run `mkdir -p /home/wego/unity_runtime/maps_3d`
-      # on LIMO once before first launch, alongside the plain
-      # unity_runtime dir unity_startup_monitor's event_storage_path needs.
+    max_voxels: 200000
+    max_points_per_frame: 20000
+    runtime_root: ""
     map_id: "mapping_20260914"
     map_version: "2"
-    cloud_topic: "/camera/depth/points"  # 2026-09-16: confirmed from the
-      # Orbbec driver's own source (ob_camera_node.cpp publishes
-      # "depth/points" when enable_point_cloud=true/enable_colored_point_cloud
-      # =false, both true by default) plus its launch file's camera_name=
-      # "camera" namespace push - not a guess, camera wasn't even running to
-      # verify live but the driver's source settles it deterministically.
-    voxel_size_m: 0.05          # matches every other voxel-grid convention
-      # this project already uses (5cm - see prepare_map_assets.py,
-      # rtabmap point clouds) - policy consistency choice, not measured.
-    max_update_hz: 1.0          # policy: visualization-only accumulation,
-      # doesn't need to keep up with the camera's own frame rate.
-    save_interval_sec: 30.0     # policy: infrequent enough to avoid disk
-      # churn for a visualization-only accumulator.
+    cloud_topic: "/camera/depth/points"
+    voxel_size_m: 0.05
+    max_update_hz: 1.0
+    save_interval_sec: 30.0
 
 unity_audio_notifier:
   ros__parameters:
-    cooldown_sec: 5.0           # code default
-    queue_ttl_sec: 30.0         # code default
-    playback_timeout_sec: 30.0  # code default
-    tts_piper_path: "piper"     # code default; a pip --user install often
-      # needs an absolute path instead (e.g. /home/<user>/.local/bin/piper) -
-      # 'piper' bare relies on $PATH, which non-interactive launchers may
-      # not have (confirmed gotcha, 2026-09-08).
-    tts_timeout_sec: 5.0        # code default
-    tts_cache_dir: "/home/wego/unity_runtime/tts_cache"  # BOTH tts_cache_dir
-      # and tts_model_path below require an ALREADY-EXISTING path (checked,
-      # not auto-created) - run `mkdir -p /home/wego/unity_runtime/tts_cache`
-      # on LIMO before first launch.
-    tts_model_path: "/home/wego/tts_models/ko_KR-kss-medium.onnx"  # per
-      # earlier session notes this Korean KSS Piper voice already exists on
-      # LIMO at this path - could not re-confirm with LIMO powered off this
-      # pass; spot-check with `ls` before trusting this launch to succeed.
-    # sound_catalog: null         # optional: JSON file mapping sound_key -> WAV path,
-                                  # for pre-recorded audio (e.g. a siren) instead of TTS.
-                                  # Leave unset to use TTS for everything (default).
+    cooldown_sec: 5.0
+    queue_ttl_sec: 30.0
+    playback_timeout_sec: 30.0
+    tts_piper_path: "piper"
+    tts_timeout_sec: 5.0
+    tts_cache_dir: ""
+    tts_model_path: ""
 
 unity_ui_bridge:
   ros__parameters:
-    history_port: 8081   # code default
-    # runtime_root: null   # TBD-DEPLOY: existing absolute dir
-    # degraded_sec: null    # TBD-TEST
-    # disconnected_sec: null  # TBD-TEST
+    history_port: 8081
 
-# unity_object_detector now runs on TensorRT (docs/30, 2026-09-08), verified
-# live on the real LIMO. model_path must point at a .engine file built ON
-# the target device with trtexec - an engine built elsewhere will not load.
 unity_object_detector:
   ros__parameters:
-    model_path: "/home/wego/liquid_models/liquid_detector_rev09_finetuned.engine"
-      # 2026-09-16: confirmed via `find ~ -name "*.engine"` on LIMO - this
-      # is rev09 (the last validated/on-device-verified revision per
-      # earlier session notes), 9,414,900 bytes, dated 2026-09-14 (matches
-      # rev09's own build date). Not a guess.
-    score_threshold: 0.5    # used unchanged across every rev02-rev09 field
-      # verification and live deployment this project has done.
-    nms_iou: 0.5             # same as above.
-    max_inference_hz: 5.0    # matches sustained live-driving/patrol runs
-      # (rev06-rev09); 30.0 was only ever used for short one-off on-device
-      # verification scripts, not continuous operation.
-    # capture_dir empty = disabled; set to save original+annotated JPEGs for
-    # every frame with a detection, independent of the unity_event_manager
-    # evidence pipeline (which needs depth+map - see docs/31).
-    capture_dir: ""             # set to a writable deployment directory
-    capture_min_interval_sec: 2.0  # code default, throttles disk writes
+    model_path: ""
+    score_threshold: 0.5
+    nms_iou: 0.5
+    max_inference_hz: 5.0
+    capture_dir: ""
+    capture_min_interval_sec: 2.0
 
 unity_detection_localizer:
   ros__parameters:
-    depth_is_aligned_to_color: true  # confirmed 2026-09-14: the live camera
-      # node's align_mode parameter reads "HW" - depth is already aligned to
-      # color at the hardware level.
-    cache_frames: 8       # code default
-    pixel_stride: 4       # code default
-    aligned_depth_topic: "/camera/depth/image_raw"  # confirmed 2026-09-14:
-      # this IS the aligned stream when align_mode=HW, not a separate topic.
-    camera_info_topic: "/camera/color/camera_info"  # paired with the above;
-      # detection_localizer.py now undistorts samples using this info's own
-      # (non-zero, rational_polynomial) distortion model directly - no
-      # image_proc rectification node needed, see 대화기록.md 2026-09-14.
-    sync_tolerance_sec: 0.15  # 2026-09-16 real measurement (`ros2 topic hz`
-      # on the live camera): depth runs a stable 10.0 Hz (period 0.1s,
-      # std dev 0.006s), color 29.9 Hz - half the depth period plus margin
-      # for color's own jitter comfortably covers normal cross-topic offset.
-    cache_ttl_sec: 0.5  # 5x the depth period above - generous matching
-      # window without accepting frames stale enough to be a different
-      # scene.
-    min_depth_m: 0.3  # 2026-09-16: real measurement - LIMO's camera can't
-      # see the floor closer than ~0.30m in front of it, so depth readings
-      # below this are noise/off-floor, not real closer objects.
-    # 2026-09-16: real measurement, staged 3-5cm liquid spots (小 spill
-    # scale, matching this project's own "liquid_small" category) at three
-    # distances via measure_depth_valid_ratio.py (samples the depth ROI a
-    # real detection box would cover, same logic as detection_localizer.py):
-    #   0.5m -> 77.2% valid (median depth 0.515m)
-    #   1.0m -> 93.0% valid (median depth 1.008m)
-    #   1.5m -> 0% valid on a tight box, 17.7% on a wider box including
-    #           surrounding floor - depth reliability collapses somewhere
-    #           between 1.0m and 1.5m, no confirmed-good data past 1.0m.
-    max_depth_m: 1.0  # capped at the last distance with strong confirmed
-      # performance - do not extrapolate into the untested 1.0-1.5m range.
-    min_valid_depth_ratio: 0.65  # comfortably below the worst confirmed-
-      # good case (0.772 @ 0.5m) and well above the 1.5m failure case
-      # (0.0-0.177), leaving margin for real-world puddle-shape variance.
+    depth_is_aligned_to_color: true
+    cache_frames: 90
+    pixel_stride: 4
+    aligned_depth_topic: "/camera/depth/image_raw"
+    camera_info_topic: "/camera/color/camera_info"
+    sync_tolerance_sec: 0.15
+    cache_ttl_sec: 3.0
+    min_depth_m: 0.3
+    max_depth_m: 1.0
+    min_valid_depth_ratio: 0.65
 
-unity_ui:
+dashboard_patrol_limo:
   ros__parameters:
-    # Read-only mirror of the same catalog unity_mission_manager loads,
-    # only so the dashboard's trajectory picker can list real names
-    # instead of placeholder numbers - see keepout_manager.py/
-    # patrol_limo.py's own docstrings. Same values as unity_mission_manager
-    # above. NOT verified to route correctly when launched through
-    # unity_system.launch.py's shared params file (see that template's own
-    # note on this node's 3-internal-nodes-per-process structure) - direct
-    # --ros-args -p overrides when running unity_ui standalone are what was
-    # actually tested, 2026-09-16.
     waypoint_file: "package://unity_navigation/waypoints/waypoints.filled.yaml"
     trajectory_file: "package://unity_navigation/trajectories/trajectories.filled.yaml"
+
+unity_ui:
+  ros__parameters: {}
+
+yolo_detector:
+  ros__parameters:
+    model_path: "" # 배포 대상에서 생성한 엔진 경로

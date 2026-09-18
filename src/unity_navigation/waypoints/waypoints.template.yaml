@@ -1,3 +1,4 @@
+# 배포 전 실제 장비 값으로 채워야 하는 템플릿이다.
 {
   "schema_version": 1,
   "kind": "waypoint_template",

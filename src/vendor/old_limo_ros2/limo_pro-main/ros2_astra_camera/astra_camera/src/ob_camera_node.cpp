@@ -109,7 +109,7 @@ void OBCameraNode::setupDevices() {
 
 void OBCameraNode::setupFrameCallback() {
   for (const auto& stream_index : IMAGE_STREAMS) {
-    auto frame_callback = [this, stream_index = stream_index](const openni::VideoFrameRef& frame) {
+    auto frame_callback = [this, stream_index](const openni::VideoFrameRef& frame) {
       onNewFrameCallback(frame, stream_index);
     };
     stream_frame_callback_[stream_index] = frame_callback;

@@ -1,43 +1,78 @@
 <!doctype html>
 <html lang="ko">
-<head>
-  <meta charset="UTF-8">
-  <meta name="viewport" content="width=device-width,initial-scale=1">
-  <meta name="robots" content="noindex,nofollow">
-  <title>Wego · Live Robot Status</title>
-  <link rel="stylesheet" href="/assets/css/public.css?v=20260910">
-</head>
-<body>
-  <main class="shell">
-    <header>
-      <div class="brand"><span>W</span><div><b>Wego LIMO PRO</b><small>PUBLIC LIVE VIEW</small></div></div>
-      <div class="read-only">읽기 전용</div>
-    </header>
-
-    <section class="hero">
-      <article class="camera-card">
-        <div class="card-head"><div><small>FRONT CAMERA</small><h1>실시간 로봇 영상</h1></div><span id="cameraState">연결 대기</span></div>
-        <div class="camera-view">
-          <img id="camera" alt="LIMO 로봇 전방 카메라" hidden>
-          <div id="cameraPlaceholder">카메라 영상을 연결하고 있습니다…</div>
+  <head>
+    <meta charset="UTF-8" />
+    <meta name="viewport" content="width=device-width,initial-scale=1" />
+    <meta name="robots" content="noindex,nofollow" />
+    <title>Wego · Live Robot Status</title>
+    <link rel="stylesheet" href="/assets/css/public.css?v=20260910" />
+  </head>
+  <body>
+    <main class="shell">
+      <header>
+        <div class="brand">
+          <span>W</span>
+          <div><b>Wego LIMO PRO</b><small>PUBLIC LIVE VIEW</small></div>
         </div>
-        <footer><span id="cameraInfo">수신 대기</span><span>조회 전용 스트림</span></footer>
-      </article>
+        <div class="read-only">읽기 전용</div>
+      </header>
 
-      <aside class="status-card">
-        <div class="card-head"><div><small>ROBOT STATUS</small><h2>실시간 상태</h2></div><span class="pulse"></span></div>
-        <dl>
-          <div><dt>로봇 연결</dt><dd id="robotConnection">확인 중</dd></div>
-          <div><dt>현재 속도</dt><dd><span id="speed">--</span> m/s</dd></div>
-          <div><dt>배터리</dt><dd id="battery">--</dd></div>
-          <div><dt>네트워크 RTT</dt><dd id="latency">--</dd></div>
-          <div><dt>LiDAR</dt><dd id="lidar">--</dd></div>
-          <div><dt>근접 장애물</dt><dd id="obstacle">--</dd></div>
-        </dl>
-        <p class="notice">이 화면에서는 로봇 제어, 사진 촬영, 블랙박스 및 시스템 로그 기능을 제공하지 않습니다.</p>
-      </aside>
-    </section>
-  </main>
-  <script src="/assets/js/public.js?v=20260910"></script>
-</body>
+      <section class="hero">
+        <article class="camera-card">
+          <div class="card-head">
+            <div>
+              <small>FRONT CAMERA</small>
+              <h1>실시간 로봇 영상</h1>
+            </div>
+            <span id="cameraState">연결 대기</span>
+          </div>
+          <div class="camera-view">
+            <img id="camera" alt="LIMO 로봇 전방 카메라" hidden />
+            <div id="cameraPlaceholder">카메라 영상을 연결하고 있습니다…</div>
+          </div>
+          <footer><span id="cameraInfo">수신 대기</span><span>조회 전용 스트림</span></footer>
+        </article>
+
+        <aside class="status-card">
+          <div class="card-head">
+            <div>
+              <small>ROBOT STATUS</small>
+              <h2>실시간 상태</h2>
+            </div>
+            <span class="pulse"></span>
+          </div>
+          <dl>
+            <div>
+              <dt>로봇 연결</dt>
+              <dd id="robotConnection">확인 중</dd>
+            </div>
+            <div>
+              <dt>현재 속도</dt>
+              <dd><span id="speed">--</span> m/s</dd>
+            </div>
+            <div>
+              <dt>배터리</dt>
+              <dd id="battery">--</dd>
+            </div>
+            <div>
+              <dt>네트워크 RTT</dt>
+              <dd id="latency">--</dd>
+            </div>
+            <div>
+              <dt>LiDAR</dt>
+              <dd id="lidar">--</dd>
+            </div>
+            <div>
+              <dt>근접 장애물</dt>
+              <dd id="obstacle">--</dd>
+            </div>
+          </dl>
+          <p class="notice">
+            이 화면에서는 로봇 제어, 사진 촬영, 블랙박스 및 시스템 로그 기능을 제공하지 않습니다.
+          </p>
+        </aside>
+      </section>
+    </main>
+    <script src="/assets/js/public.js?v=20260910"></script>
+  </body>
 </html>

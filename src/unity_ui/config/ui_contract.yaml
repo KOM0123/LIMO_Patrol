@@ -1,0 +1,12 @@
+schema_version: 1
+history_loading:
+  implementation: planned
+  replay_control_commands: false
+  contract: unity_event/config/file_log_contract.yaml
+  on_start: replay_saved_logs_then_follow_new_complete_records
+  robot_source: limo_runtime_root
+  admin_source: local_cache_then_limo_sync
+current_ui:
+  local_sqlite_log: true
+  event_jsonl_history_panel: false
+  safety_control: authenticated_ros_services

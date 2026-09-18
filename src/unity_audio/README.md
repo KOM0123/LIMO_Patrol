@@ -1,17 +1,16 @@
-# unity_audio
+# unity_audio — 오프라인 음성 안내
 
-현재는 전체 구조를 위한 코드 자리와 개발 계획만 마련한 상태다.
-아래 모듈의 main()은 NotImplementedError로 실행을 거부하며 ROS 노드를 시작하지 않는다.
-console entry point와 launch 연결은 실제 구현 및 검증 단계에서 추가한다.
+최신 반영: 2026-09-16.
 
-| 구현 파일 (unity_audio/ 내부) | 실행 위치 | 책임 |
-|---|---|---|
-| audio_notifier.py | limo | 위험, 오류와 임무 알림의 우선순위 큐 관리 |
+- `/unity/audio/event`에서 AudioEvent를 받는다. sound_key가 있으면 카탈로그 WAV, 비어 있으면 text를 TTS로 합성한다.
+- 큐 용량·중복·만료 검사를 먼저 적용해 버릴 알림을 미리 합성하지 않는다.
+- Piper 합성은 단일 작업 스레드에서 실행하므로 ROS 콜백을 외부 프로세스 대기로 막지 않는다.
+- 재생은 paplay를 사용한다. 재생 시간 초과를 제한하고 생성한 임시 WAV만 정리한다.
+- 같은 캐시 디렉터리에 있는 카탈로그 음원은 삭제하지 않는다. 실패한 부분 생성 파일과 만료된 합성 결과는 제거한다.
+- TTS 모델 ONNX와 JSON, Piper 실행 파일, paplay 및 실제 오디오 장치가 필요하다. 현재 models 폴더에는 음성 모델이 없다.
+- 음성 재생은 안전 주행 허가나 이벤트 정지 완료의 근거가 아니다.
 
-입출력은 unity_bringup/config/system_skeleton.yaml을 따른다.
-config/development_plan.yaml은 구현 체크리스트이며 ROS 파라미터 파일이 아니다.
-지도 좌표, 모델 경로, 임계값과 인증 정보는 임의로 채우지 않는다.
-test/는 검증 전용이며 실제 로직은 위 모듈에 구현한다.
-공통 메시지와 서비스는 unity_interfaces를 사용한다.
+공통 빌드·배포 설정·실행 순서·검증 범위는 [프로젝트 README](../../README.md)를 따른다.
 
-전체 기준과 구현 순서는 docs/12_SYSTEM_SKELETON.md를 참고한다.
+이번 오프라인 회귀 검증은 전체 자체 패키지 기준 623개 테스트 통과이며, 실제 로봇 주행이나 GPU/오디오 장치 검증은 포함하지 않는다.
+

@@ -1,5 +1,3 @@
-# Identifies one result in /unity/detections for a source image.
-# Header preserves camera acquisition stamp and optical frame.
+# 병합된 /unity/detections 배열에서 원본 촬영 헤더와 0부터 시작하는 인덱스로 탐지를 식별한다.
 std_msgs/Header source_header
-# Zero-based index in the original Detection2DArray; never reorder on join.
 uint32 detection_index

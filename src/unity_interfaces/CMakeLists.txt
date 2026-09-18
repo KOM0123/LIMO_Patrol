@@ -34,6 +34,7 @@ rosidl_generate_interfaces(${PROJECT_NAME}
   "srv/SetEventStatus.srv"
   "srv/ExecuteEventStep.srv"
   "srv/ReleaseManualKeepout.srv"
+  "srv/RetryEventResponse.srv"
   DEPENDENCIES builtin_interfaces std_msgs sensor_msgs geometry_msgs limo_msgs
 )
 ament_export_dependencies(rosidl_default_runtime)

@@ -1,59 +1,41 @@
-# unity_navigation
+# unity_navigation — 지도 자산·Nav2·접근 금지 구역
 
-현재 `mapping_20260914` 지도의 2번째 개정판, 실측 Waypoint 43개와
-`내부순찰`/`외부순찰` 경로를 보유한다. `내부순찰`은 강의실2 계열 16개
-Waypoint를 순회하고 시작점으로 복귀하며, `외부순찰`은 나머지 27개를
-Mapping 기록 순서대로 순회한다. Nav2 Keepout 설정은 벤더 원본을 수정하지 않고
-`config/diff_navigation_params.filled.yaml`로 관리한다.
+최신 반영: 2026-09-17. 실차 순찰 테스트로 AMCL 재초기화 관련 실측 내용을 추가했다.
 
-config/development_plan.yaml은 계획 문서이며 ROS 파라미터로 로드하지 않는다.
-실행 자산은 `*.filled.yaml`, 빈 기준 형식은 `*.template.yaml`로 구분한다.
-현재 실측 자산은 43개 Waypoint와 2개 trajectory로 최소 목표를 충족한다.
+- `launch/limo_navigation.launch.py`가 공통 진입점이다. 기존 UI standalone 실행도 이 구성을 사용한다.
+- 로컬/글로벌 비용지도의 접근 금지 필터가 포함된 프로젝트 설정을 사용한다.
+- `keepout_filter_adapter.py`는 마스크 발행만으로 성공 처리하지 않고 비용지도 적용 증거를 확인한다.
+- 수동 구역 해제는 인증된 `ReleaseManualKeepout` 요청과 `manual-` 구역 식별자를 모두 확인한다.
+- 실제 위험 구역은 이벤트 상태 절차로 처리한다. 기존 자동 해제 범위는 시나리오 1~4의 CLEARED이다.
+- 시나리오 5의 별도 작업 구역 해제 절차는 운영 통합이 더 필요하다. 위험 구역을 수동 구역 해제 API로 지우지 않는다.
+- 지도 파일명은 `mapping.yaml`, `mapping.pgm`, `mapping.pcd`, `mapping.ply`처럼 소문자로 통일했다.
+- `waypoints/waypoints.filled.yaml`은 43개 지점과 null인 home_waypoint를 보존한다.
+- 웨이포인트·경로 좌표는 이번 수정에서 바꾸지 않았다. `unity_prepare_runtime --home-waypoint`로 확인된 복귀 지점을 선택한다.
+- `localization.launch.py`는 프로젝트 지도와 AMCL 설정을 사용한다. `wego_2d_nav`를 찾지 않는다.
+- `navigation_only_launch.filled.py`의 기본 파라미터도 프로젝트 설정을 사용한다.
+- RViz 설정은 `rviz/navigation.rviz`로 포함했다. 기존 WEGO 설정을 보존해 가져왔다.
+- `bringup_drivers:=false`이면 WEGO 장비 패키지를 찾지 않는다. 기본 true는 기존 단독 실행 호환성을 위한 값이다.
+- 통합 실행은 `unity_bringup/unity_full.launch.py`를 사용하며 장비 중복 방지를 위해 bringup_drivers 기본값을 false로 둔다.
+- 옛 외부 Nav2 런치와 중복 실행하면 최종 /cmd_vel 중재를 우회할 수 있으므로 함께 실행하지 않는다.
+- 보관된 Astra 설정은 publish_tf=false다. 실제 장비의 camera_link와 광학 프레임 TF 발행원을 확인해야 한다.
+- Nav2와 실제 TF·초기 위치·정지 성능은 장비에서 확인해야 한다.
 
-LIMO의 `/home/wego/Mapping/script`와 비교하면
-`navigation_integrated.launch.py`는 새 지도/3D cloud를 간단히 띄우는 현장용
-런처지만 기본 벤더 Nav2 파라미터를 사용해 프로젝트 Keepout 설정을 포함하지
-않는다. `waypoint_patrol.py`는 `BasicNavigator.followWaypoints()`를 직접 호출해
-Mission Manager와 안전 중재를 우회하므로 운영 경로에는 사용하지 않는다.
-`waypoint_recorder.py`는 좌표 취득 참고 도구이며, 출력 목록에는 마지막
-`강의실2`가 중복되어 있다. 프로젝트 카탈로그는 43개 고유 Waypoint만 저장하고
-`내부순찰` trajectory에서 `강의실2`를 다시 참조해 같은 폐루프를 표현한다.
+## 2026-09-17 실차 확인: AMCL 재초기화, Nav2 목표 ABORTED
 
-launch/는 향후 navigation include, maps/는 팀 지도, waypoints/와 trajectories/는
-실측 경로, behavior_trees/는 주행 행동 구성, rviz/는 확인 화면 설정을 위한 위치다.
-최종 /cmd_vel은 unity_safety의 속도 중재기만 발행한다.
-3D 지도와 2D 주행 TF를 분리하며 차동구동 및 linear.x/angular.z만 사용한다.
+- **`/initialpose` 토픽에 직접 발행해서 AMCL을 재위치시키는 방법이 이번 세션에서 여러 번 실패했다**
+  (발행은 확인됐지만 `/amcl_pose`가 갱신되지 않음, 원인 미규명). 확실하게 되는 방법은
+  `config/diff_navigation_params.filled.yaml`의 `amcl.initial_pose`(x/y/yaw)를 로봇의 실제 시작
+  위치로 바꾸고(`set_initial_pose: true`), **전체 통합 런치를 재시작**하는 것이다 — RViz의
+  "2D Pose Estimate"가 동작하는지는 이번에 확인하지 못했다.
+- 실차 순찰 중 Nav2가 목표를 **`ABORTED`(status 6)로 실패시키는 사례가 반복 확인**됐다(안전 상태는
+  `NORMAL`이었고 라이다/비전 정지와 무관). 경로 계산 실패인지 컨트롤러 복구 행동 소진인지는
+  이번 세션에서 규명하지 못했다 — 다음 조사에서 Nav2 로그/costmap을 직접 확인할 것.
+- `unity_bringup` README에도 적었듯, `bringup_drivers:=true`로 장비를 띄우려면 `wego_ws` 오버레이를
+  Nav2/unity 오버레이보다 먼저 source해야 한다.
 
-maps/map_catalog.template.yaml, waypoints/waypoints.template.yaml과
-trajectories/trajectories.template.yaml은 실제 자산을 등록할 빈 템플릿이다.
-development_plan과 동일하게 ROS 파라미터가 아니며 출발 가능한 경로가 아니다.
+공통 빌드·배포 설정·실행 순서·검증 범위는 [프로젝트 README](../../README.md)를 따른다.
 
-navigation adapter는 Nav2 Keepout Filter용 mask/info를 발행하고
-global costmap 반영을 확인한다. 제한구역 등록/해제의 안전 복구 원본은 runtime root의
-`logs/keepouts.jsonl`에 저장하며 같은 map ID/version에서 재시작 복원한다.
-GUI 조회용 SQLite DB는 이 원본을 대체하지 않는다.
-시나리오 1~4는 최신 `CLEARED` 사건에서 자동 해제하고, 5번은 인증된 관리자
-해제가 구현될 때까지 유지한다. 2026-09-16 실제 LIMO에서 Global/Local Keepout
-Filter 로드, mask 구독과 동적 반경 마스크 발행을 확인했다. AMCL 초기 Pose 없이
-수행한 비주행 시험이므로 최종 costmap 반영과 실제 우회는 현장 시험이 남아 있다.
+이번 오프라인 회귀 검증은 전체 자체 패키지 기준 623개 테스트 통과이며, 실제 로봇 주행이나 GPU/오디오 장치 검증은 포함하지 않는다.
 
-## 자체 포함 실행 자산
 
-LIMO의 홈 디렉터리에 따로 둔 Mapping/3D_Mapping 폴더 없이 다음 명령으로
-프로젝트 지도와 Keepout 적용 Nav2 파라미터를 사용한다.
-
-```bash
-ros2 launch unity_navigation limo_navigation.launch.py
-```
-
-기본 지도는 `maps/mapping_20260914/Mapping.yaml`, 3D 표시는 같은 폴더의
-`Mapping.pcd`, Nav2 설정은 `config/diff_navigation_params.filled.yaml`이다.
-`show_cloud:=false` 또는 `rviz:=false`로 선택 기능을 끌 수 있다.
-
-새 waypoint 기록은 프로젝트 스키마로 바로 저장한다. 기존 운영 카탈로그를
-덮어쓰지 않도록 별도 출력 파일을 지정한 뒤 검토·병합한다.
-
-```bash
-ros2 run unity_navigation unity_waypoint_recorder \
-  --output /안전한/작업경로/waypoints.candidate.yaml
-```
+장비 런치를 포함할 때 상위 `params_file`을 제거해 LiDAR가 운영 노드 YAML을 잘못 물려받지 않도록 한다. 스코프가 끝나면 원래 값은 복구된다.

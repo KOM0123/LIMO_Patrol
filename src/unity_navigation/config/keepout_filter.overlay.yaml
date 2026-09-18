@@ -1,5 +1,3 @@
-# Merge into the final team Nav2 parameters; NOT a complete Nav2 configuration.
-# Preserve existing plugin lists. Do not apply to the currently mapping robot.
 global_costmap:
   global_costmap:
     ros__parameters:

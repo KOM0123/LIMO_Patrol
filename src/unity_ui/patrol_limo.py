@@ -1,16 +1,6 @@
 #!/usr/bin/env python3
-"""Thin unity_mission_manager client for unity_ui's dashboard.
+"""화면의 순찰 명령을 임무 관리자 서비스로 전달한다. 거절과 시간 초과는 호출자에게 반환한다."""
 
-Waypoint/trajectory data and NavigateToPose goal execution belong to
-unity_mission_manager alone (it owns the real waypoint_file/trajectory_file
-and is the only node that talks to Nav2 for patrol). This module never
-loads route data and never sends a navigation goal itself - it only
-requests state transitions via the /unity/mission/command service and
-mirrors the resulting /unity/mission/state back for the dashboard to
-display. Running a second, independent NavigateToPose client here would
-let the dashboard and unity_mission_manager issue conflicting goals to
-the same Nav2 action server with no arbitration between them.
-"""
 
 import threading
 from pathlib import Path
@@ -25,58 +15,55 @@ from unity_mission.mission_core import load_catalog
 
 
 class MissionConfigError(ValueError):
-    """Raised when unity_mission_manager rejects or fails to answer a request."""
+    pass
 
 
 def resolve_catalog_path(value):
-    """Resolve the package:// catalog paths shared with Mission Manager."""
-    prefix = 'package://'
+    prefix = "package://"
     if not value.startswith(prefix):
         return value
-    package_and_path = value[len(prefix):].split('/', 1)
+    package_and_path = value[len(prefix) :].split("/", 1)
     if len(package_and_path) != 2 or not all(package_and_path):
-        raise MissionConfigError(f'invalid package URI: {value}')
+        raise MissionConfigError(f"invalid package URI: {value}")
     package_name, relative_path = package_and_path
     return str(Path(get_package_share_directory(package_name), relative_path))
 
 
 class PatrolLimo(Node):
-    """Requests mission state transitions via unity_mission_manager's service."""
-
     def __init__(self):
-        super().__init__('dashboard_patrol_limo')
-        self.client = self.create_client(MissionCommand, '/unity/mission/command')
+        super().__init__("dashboard_patrol_limo")
+        self.client = self.create_client(MissionCommand, "/unity/mission/command")
         self.lock = threading.Lock()
         self._sequence = 0
         self._state = {
-            'state': 'UNKNOWN', 'trajectory_id': '', 'waypoint_index': -1,
-            'waypoint_id': '', 'completed_loops': 0, 'error_code': '',
-            'message': '',
+            "state": "UNKNOWN",
+            "trajectory_id": "",
+            "waypoint_index": -1,
+            "waypoint_id": "",
+            "completed_loops": 0,
+            "error_code": "",
+            "message": "",
         }
-        self.create_subscription(
-            MissionState, '/unity/mission/state', self._on_state, 10)
-        # Read-only mirror of the SAME catalog unity_mission_manager loads -
-        # only to list trajectory names for the dashboard's picker. Never
-        # used to plan or send a goal; that stays behind start_trajectory()'s
-        # /unity/mission/command call.
-        self.declare_parameter('waypoint_file', '')
-        self.declare_parameter('trajectory_file', '')
+        self.create_subscription(MissionState, "/unity/mission/state", self._on_state, 10)
+
+        self.declare_parameter("waypoint_file", "")
+        self.declare_parameter("trajectory_file", "")
         self._catalog = None
-        self._catalog_error = ''
+        self._catalog_error = ""
         self._load_catalog()
 
     def _load_catalog(self):
-        waypoint_file = self.get_parameter('waypoint_file').value
-        trajectory_file = self.get_parameter('trajectory_file').value
+        waypoint_file = self.get_parameter("waypoint_file").value
+        trajectory_file = self.get_parameter("trajectory_file").value
         if not waypoint_file or not trajectory_file:
-            self._catalog_error = 'waypoint_file/trajectory_file not configured'
+            self._catalog_error = "waypoint_file/trajectory_file not configured"
             return
         try:
             waypoint_file = resolve_catalog_path(waypoint_file)
             trajectory_file = resolve_catalog_path(trajectory_file)
-            with open(waypoint_file, encoding='utf-8') as handle:
+            with open(waypoint_file, encoding="utf-8") as handle:
                 waypoints_doc = yaml.safe_load(handle)
-            with open(trajectory_file, encoding='utf-8') as handle:
+            with open(trajectory_file, encoding="utf-8") as handle:
                 trajectories_doc = yaml.safe_load(handle)
             self._catalog = load_catalog(waypoints_doc, trajectories_doc)
         except (OSError, ValueError, yaml.YAMLError) as error:
@@ -85,71 +72,72 @@ class PatrolLimo(Node):
     def catalog(self):
         if self._catalog is None:
             return {
-                'map_id': '', 'map_version': '', 'trajectories': [],
-                'waypoints': {}, 'routes': {}, 'error': self._catalog_error,
+                "map_id": "",
+                "map_version": "",
+                "trajectories": [],
+                "waypoints": {},
+                "routes": {},
+                "error": self._catalog_error,
             }
         waypoints = {
             waypoint_id: {
-                'x': waypoint['pose']['x'],
-                'y': waypoint['pose']['y'],
-                'yaw': waypoint['pose']['yaw'],
+                "x": waypoint["pose"]["x"],
+                "y": waypoint["pose"]["y"],
+                "yaw": waypoint["pose"]["yaw"],
             }
             for waypoint_id, waypoint in self._catalog.waypoints.items()
         }
-        routes = {
-            name: list(sequence)
-            for name, sequence in self._catalog.trajectories.items()
-        }
+        routes = {name: list(sequence) for name, sequence in self._catalog.trajectories.items()}
         return {
-            'map_id': self._catalog.map_id,
-            'map_version': self._catalog.map_version,
-            'trajectories': list(self._catalog.trajectories),
-            'waypoints': waypoints,
-            'routes': routes,
-            'error': '',
+            "map_id": self._catalog.map_id,
+            "map_version": self._catalog.map_version,
+            "trajectories": list(self._catalog.trajectories),
+            "waypoints": waypoints,
+            "routes": routes,
+            "error": "",
         }
 
     def _on_state(self, msg):
         with self.lock:
             self._state = {
-                'state': msg.state, 'trajectory_id': msg.trajectory_id,
-                'waypoint_index': msg.waypoint_index,
-                'waypoint_id': msg.waypoint_id,
-                'completed_loops': msg.completed_loops,
-                'error_code': msg.error_code, 'message': msg.message,
+                "state": msg.state,
+                "trajectory_id": msg.trajectory_id,
+                "waypoint_index": msg.waypoint_index,
+                "waypoint_id": msg.waypoint_id,
+                "completed_loops": msg.completed_loops,
+                "error_code": msg.error_code,
+                "message": msg.message,
             }
 
-    def _call(self, command, trajectory_id=''):
+    def _call(self, command, trajectory_id=""):
         if not self.client.wait_for_service(timeout_sec=2.0):
-            raise MissionConfigError('mission_manager 서비스에 연결할 수 없습니다.')
+            raise MissionConfigError("mission_manager 서비스에 연결할 수 없습니다.")
         request = MissionCommand.Request()
         with self.lock:
             self._sequence += 1
-            request.command_id = f'dashboard-{self._sequence}'
+            request.command_id = f"dashboard-{self._sequence}"
         request.command = command
         request.trajectory_id = trajectory_id
-        request.actor = 'dashboard'
+        request.actor = "dashboard"
         request.stamp = self.get_clock().now().to_msg()
         done = threading.Event()
         future = self.client.call_async(request)
         future.add_done_callback(lambda _future: done.set())
         if not done.wait(timeout=5.0):
-            raise MissionConfigError('mission_manager 응답 시간이 초과됐습니다.')
+            raise MissionConfigError("mission_manager 응답 시간이 초과됐습니다.")
         response = future.result()
         if response is None:
-            raise MissionConfigError('mission_manager 응답을 받지 못했습니다.')
+            raise MissionConfigError("mission_manager 응답을 받지 못했습니다.")
         if not response.accepted:
             raise MissionConfigError(response.message or response.result_code)
         return response
 
     def start_trajectory(self, trajectory_id):
-        self._call('START', str(trajectory_id))
+        self._call("START", str(trajectory_id))
 
     def cancel(self):
-        try:
-            self._call('CANCEL')
-        except MissionConfigError as error:
-            self.get_logger().warning(f'CANCEL 요청 실패: {error}')
+        """취소 거절과 응답 실패를 호출자에게 전달한다."""
+        return self._call("CANCEL")
 
     def status(self):
         with self.lock:
@@ -167,5 +155,5 @@ def main(args=None):
             rclpy.shutdown()
 
 
-if __name__ == '__main__':
+if __name__ == "__main__":
     main()

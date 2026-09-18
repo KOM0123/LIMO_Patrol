@@ -1,3 +1,5 @@
+> 2026-09-16 상태 갱신: 아래 내용은 해당 리비전의 과거 학습·배포 기록이다. 이번 코드 점검에서는 재학습, GPU 추론 및 평가 수치 재현을 수행하지 않았다. 현재 폴더의 모델 파일: 없음. 실제 실행 엔진 경로는 [루트 README](../../../../README.md)의 설정 생성기로 지정한다.
+
 # 2026-09-10 액체 검출 모델 rev06 (kaggle_trash_detection 제외, 도메인 정제)
 
 원본: `/home/lyn/ai_docker/dataset/dl_images/liquid_spills/`.
@@ -66,3 +68,4 @@ MobileNetV2라 속도도 rev04 수준으로 복귀).
 동작을 보인다. 재배포(`ros2 run unity_vision unity_object_detector`
 실행, `model_path`를 새 `.engine`로)와 무선조종 실주행 재검증은
 사용자 담당.
+

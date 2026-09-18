@@ -130,8 +130,8 @@ public:
   rclcpp::Node::SharedPtr node_;
 
   DiagnosticsHelper()
+  : node_(rclcpp::Node::make_shared("test_filter_base_diagnostics"))
   {
-    node_ = rclcpp::Node::make_shared("test_filter_base_diagnostics");
 
     // ready the valid messages.
     pose_msg_ = getValidPose();

@@ -21,8 +21,6 @@ unity_ekf_filter_node:
                    false, false, false]
     odom0_queue_size: 10
 
-    # Keep the vendor filter's effective differential behavior while removing
-    # the invalid differential and relative combination.
     odom0_differential: true
     odom0_relative: false
 

@@ -1,15 +1,15 @@
-# colcon and ROS runtime outputs
+# ROS 빌드 및 실행 결과
 /build/
 /install/
 /log/
 
-# Python and test caches
+# 파이썬 및 테스트 캐시
 **/__pycache__/
 **/.pytest_cache/
 *.py[cod]
 *.egg-info/
 
-# Machine-specific model binaries and recorded sensor data
+# 장비별 모델과 센서 기록
 *.engine
 *.onnx
 *.keras
@@ -20,7 +20,7 @@
 *.mcap
 *.pcd
 
-# Runtime records and local credentials
+# 실행 데이터와 로컬 인증 정보
 runtime_data/
 *.db
 *.sqlite*
@@ -28,11 +28,21 @@ runtime_data/
 .env
 .env.*
 
-# Editors
+# 편집기 설정
 .vscode/
 .idea/
 
-# Windows download metadata accidentally preserved in the vendor snapshot
+# 외부 스냅샷에 포함된 Windows 다운로드 메타데이터
 *:Zone.Identifier
 
 !.gitkeep
+
+# 인증 정보와 로컬 실행 데이터를 소스 저장소에서 제외한다.
+**/credentials.json
+**/*initial-login.txt
+**/admin.token
+**/blackbox/
+**/data/
+**/logs/
+# 배포 점군은 LFS 대상으로 보존한다.
+!src/unity_navigation/maps/mapping_20260914/*.pcd

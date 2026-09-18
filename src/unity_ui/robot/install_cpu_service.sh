@@ -1,5 +1,4 @@
 #!/usr/bin/env bash
-# Install only on the LIMO robot, after downloading cpu_temperature.py.
 set -euo pipefail
 SCRIPT_DIR="$(cd -- "$(dirname -- "${BASH_SOURCE[0]}")" && pwd)"
 CPU_TEMPERATURE_SOURCE="${CPU_TEMPERATURE_SOURCE:-$SCRIPT_DIR/cpu_temperature.py}"

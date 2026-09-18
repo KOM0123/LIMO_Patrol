@@ -1,7 +1,107 @@
 <!doctype html>
-<html lang="ko"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>Wego · 블랙박스 기록</title><link rel="stylesheet" href="/assets/css/styles.css?v=20260908-menu-top-layer"><link rel="stylesheet" href="/assets/css/blackbox.css?v=20260910-select-style"></head>
-<body class="blackbox-page"><div class="camera-fallback"><div class="scan"></div></div><div class="vignette"></div><div class="blackbox-app">
-<header class="glass header"><button class="brand brand-menu-button" id="brandMenuButton" type="button" aria-label="화면 메뉴 열기" aria-expanded="false"><span class="brand-icon"><i></i><i></i></span><span><b>Unity</b><small>LIMO PRO</small></span></button><div class="mission"><span class="signal"><i></i> BLACKBOX ARCHIVE</span><span class="divider"></span><span id="photoCount">0 RECORDS</span></div><div class="header-actions"><button class="capture-button" id="captureButton" type="button">▣ 지금 사진 기록</button></div></header>
-<main class="glass archive-panel"><div class="archive-head"><div><span class="overline">CAMERA SNAPSHOTS</span><h1>블랙박스 사진 기록</h1><p>촬영 시각을 기준으로 최신 사진부터 표시합니다.</p></div><div class="archive-actions"><a href="/">← 대시보드로</a><button id="refreshButton" type="button">↻ 새로고침</button><button class="select-all-button admin-only" id="selectAllButton" type="button" hidden><span class="select-mark" aria-hidden="true">✓</span><span class="select-label">전체 선택</span></button><button class="danger-button admin-only" id="deleteSelectedButton" type="button" hidden disabled>선택 삭제 (0)</button><button class="danger-button admin-only" id="deleteAllButton" type="button" hidden>전체 삭제</button></div></div><div class="snapshot-grid" id="snapshotGrid"></div><div class="empty-state" id="emptyState"><span>▣</span><b>저장된 사진이 없습니다</b><small>상단의 ‘지금 사진 기록’을 눌러 현재 카메라 화면을 저장하세요.</small></div></main>
-</div><nav class="brand-menu brand-menu-top" id="brandMenu" aria-label="화면 이동"><a href="/">대시보드 <small>CONTROL</small></a><a class="active" href="/blackbox.html">블랙박스 기록 <small>SNAPSHOTS</small></a></nav><div class="image-viewer" id="imageViewer" aria-hidden="true" role="dialog" aria-modal="true" aria-label="블랙박스 사진 크게 보기"><button id="closeViewer" type="button" aria-label="사진 닫기">×</button><figure><img id="viewerImage" alt="선택한 블랙박스 사진"><figcaption id="viewerCaption"></figcaption></figure></div>
-<div class="delete-confirm" id="deleteConfirm" aria-hidden="true" role="dialog" aria-modal="true" aria-labelledby="deleteConfirmTitle"><div class="confirm-card glass"><span class="confirm-icon">!</span><h2 id="deleteConfirmTitle">사진을 삭제할까요?</h2><p id="deleteConfirmMessage"></p><small>사진 파일과 데이터베이스 기록이 함께 삭제되며 복구할 수 없습니다.</small><div><button id="cancelDeleteButton" type="button">취소</button><button class="danger-button" id="confirmDeleteButton" type="button">삭제</button></div></div></div><div class="toast" id="toast"><i></i><span><b></b><small></small></span></div><script src="/assets/js/blackbox.js?v=20260910-select-style"></script></body></html>
+<html lang="ko">
+  <head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width,initial-scale=1" />
+    <title>Wego · 블랙박스 기록</title>
+    <link rel="stylesheet" href="/assets/css/styles.css?v=20260908-menu-top-layer" />
+    <link rel="stylesheet" href="/assets/css/blackbox.css?v=20260910-select-style" />
+  </head>
+  <body class="blackbox-page">
+    <div class="camera-fallback"><div class="scan"></div></div>
+    <div class="vignette"></div>
+    <div class="blackbox-app">
+      <header class="glass header">
+        <button
+          class="brand brand-menu-button"
+          id="brandMenuButton"
+          type="button"
+          aria-label="화면 메뉴 열기"
+          aria-expanded="false"
+        >
+          <span class="brand-icon"><i></i><i></i></span
+          ><span><b>Unity</b><small>LIMO PRO</small></span>
+        </button>
+        <div class="mission">
+          <span class="signal"><i></i> BLACKBOX ARCHIVE</span><span class="divider"></span
+          ><span id="photoCount">0 RECORDS</span>
+        </div>
+        <div class="header-actions">
+          <button class="capture-button" id="captureButton" type="button">▣ 지금 사진 기록</button>
+        </div>
+      </header>
+      <main class="glass archive-panel">
+        <div class="archive-head">
+          <div>
+            <span class="overline">CAMERA SNAPSHOTS</span>
+            <h1>블랙박스 사진 기록</h1>
+            <p>촬영 시각을 기준으로 최신 사진부터 표시합니다.</p>
+          </div>
+          <div class="archive-actions">
+            <a href="/">← 대시보드로</a><button id="refreshButton" type="button">↻ 새로고침</button
+            ><button class="select-all-button admin-only" id="selectAllButton" type="button" hidden>
+              <span class="select-mark" aria-hidden="true">✓</span
+              ><span class="select-label">전체 선택</span></button
+            ><button
+              class="danger-button admin-only"
+              id="deleteSelectedButton"
+              type="button"
+              hidden
+              disabled
+            >
+              선택 삭제 (0)</button
+            ><button class="danger-button admin-only" id="deleteAllButton" type="button" hidden>
+              전체 삭제
+            </button>
+          </div>
+        </div>
+        <div class="snapshot-grid" id="snapshotGrid"></div>
+        <div class="empty-state" id="emptyState">
+          <span>▣</span><b>저장된 사진이 없습니다</b
+          ><small>상단의 ‘지금 사진 기록’을 눌러 현재 카메라 화면을 저장하세요.</small>
+        </div>
+      </main>
+    </div>
+    <nav class="brand-menu brand-menu-top" id="brandMenu" aria-label="화면 이동">
+      <a href="/">대시보드 <small>CONTROL</small></a
+      ><a class="active" href="/blackbox.html">블랙박스 기록 <small>SNAPSHOTS</small></a>
+    </nav>
+    <div
+      class="image-viewer"
+      id="imageViewer"
+      aria-hidden="true"
+      role="dialog"
+      aria-modal="true"
+      aria-label="블랙박스 사진 크게 보기"
+    >
+      <button id="closeViewer" type="button" aria-label="사진 닫기">×</button>
+      <figure>
+        <img id="viewerImage" alt="선택한 블랙박스 사진" />
+        <figcaption id="viewerCaption"></figcaption>
+      </figure>
+    </div>
+    <div
+      class="delete-confirm"
+      id="deleteConfirm"
+      aria-hidden="true"
+      role="dialog"
+      aria-modal="true"
+      aria-labelledby="deleteConfirmTitle"
+    >
+      <div class="confirm-card glass">
+        <span class="confirm-icon">!</span>
+        <h2 id="deleteConfirmTitle">사진을 삭제할까요?</h2>
+        <p id="deleteConfirmMessage"></p>
+        <small>사진 파일과 데이터베이스 기록이 함께 삭제되며 복구할 수 없습니다.</small>
+        <div>
+          <button id="cancelDeleteButton" type="button">취소</button
+          ><button class="danger-button" id="confirmDeleteButton" type="button">삭제</button>
+        </div>
+      </div>
+    </div>
+    <div class="toast" id="toast">
+      <i></i><span><b></b><small></small></span>
+    </div>
+    <script src="/assets/js/blackbox.js?v=20260910-select-style"></script>
+  </body>
+</html>

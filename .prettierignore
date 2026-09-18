@@ -1,0 +1,5 @@
+src/vendor/
+build/
+install/
+log/
+docs/file-readmes/

@@ -1,148 +1,432 @@
 <!doctype html>
 <html lang="ko">
-<head>
-  <meta charset="UTF-8" />
-  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
-  <meta name="theme-color" content="#071013" />
-  <title>LIMO PRO · Mission Control</title>
-  <link rel="preconnect" href="https://fonts.googleapis.com">
-  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
-  <link href="https://fonts.googleapis.com/css2?family=Manrope:wght@400;500;600;700&family=Noto+Sans+KR:wght@400;500;600;700&display=swap" rel="stylesheet">
-  <link rel="stylesheet" href="/assets/css/styles.css?v=20260916-manual-toggle" />
-  <link rel="stylesheet" href="/assets/css/log-overlay.css?v=20260908-pm2-title-left" />
-  <link rel="stylesheet" href="/assets/css/camera.css?v=20260914-multi-keepout" />
-</head>
-<body>
-  <div class="camera-fallback" id="cameraFallback"><div class="scan"></div></div>
-  <div class="vignette"></div>
+  <head>
+    <meta charset="UTF-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+    <meta name="theme-color" content="#071013" />
+    <title>LIMO PRO · Mission Control</title>
+    <link rel="preconnect" href="https://fonts.googleapis.com" />
+    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+    <link
+      href="https://fonts.googleapis.com/css2?family=Manrope:wght@400;500;600;700&family=Noto+Sans+KR:wght@400;500;600;700&display=swap"
+      rel="stylesheet"
+    />
+    <link rel="stylesheet" href="/assets/css/styles.css?v=20260916-manual-toggle" />
+    <link rel="stylesheet" href="/assets/css/log-overlay.css?v=20260908-pm2-title-left" />
+    <link rel="stylesheet" href="/assets/css/camera.css?v=20260914-multi-keepout" />
+    <link rel="stylesheet" href="/assets/css/layout.css" />
+  </head>
+  <body>
+    <div class="camera-fallback" id="cameraFallback"><div class="scan"></div></div>
+    <div class="vignette"></div>
 
-  <div class="app">
-    <header class="glass header">
-      <button class="brand brand-menu-button" id="brandMenuButton" type="button" aria-label="화면 메뉴 열기" aria-expanded="false"><span class="brand-icon"><i></i><i></i></span><span><b>Unity</b><small>LIMO PRO</small></span></button>
-      <div class="mission"><span class="signal" id="robotSignal">ROBOT WAITING</span></div>
-      <div class="header-actions"><span class="role-badge" id="roleBadge">권한 확인 중</span><span id="clock">--:--:--</span><button class="icon-button" id="cameraButton" aria-label="로봇 카메라 켜기 또는 끄기">◉</button><button class="icon-button" id="fullscreenButton" type="button" aria-label="전체 화면" title="전체 화면" aria-pressed="false">⛶</button><button class="icon-button" id="logoutButton" type="button" title="로그아웃" aria-label="로그아웃">↪</button></div>
-    </header>
-
-    <main>
-      <section class="top-row">
-        <article class="glass robot-card">
-          <div class="card-head"><div><span class="overline">ACTIVE ROBOT</span><h1>LIMO PRO</h1></div><button class="more">•••</button></div>
-          <div class="robot-state"><span class="pulse"><i></i></span><div><b id="robotConnection">로봇 연결 대기</b><small>ROS 토픽 연결 상태</small></div></div>
-          <div class="mini-stats">
-            <div title="전압으로 계산한 참고용 예상 잔량입니다. 부하·온도·배터리 노후도에 따라 실제 잔량과 다를 수 있습니다."><span>배터리 예상 잔량</span><b><output id="batteryPercent">--</output><small> %</small></b><small id="batteryStatus" class="stat-detail">수신 대기</small></div>
-            <div title="PC와 로봇 사이의 ICMP 왕복 응답 시간"><span>네트워크 · 로봇 RTT</span><b><output id="networkLatency">--</output><small> ms</small></b><small id="networkStatus" class="stat-detail">측정 중</small></div>
-          </div>
-        </article>
-
-        <article class="glass mission-setup" aria-labelledby="missionSetupTitle">
-          <div class="mission-setup-heading">
-            <div><span class="overline">MISSION SETUP</span><h2 id="missionSetupTitle">주행 경로 설정</h2></div>
-            <span class="mission-selection-state" id="missionSelectionState">설정 대기</span>
-          </div>
-          <div class="mission-selectors">
-            <label for="trajectorySelect"><span>ROUTE / WAYPOINT</span><span class="select-shell"><select id="trajectorySelect" aria-label="순찰 경로 또는 Waypoint 선택"><option value="" selected>불러오는 중…</option></select><i aria-hidden="true">⌄</i></span></label>
-            <button class="mission-apply" id="missionApply" type="button"><span aria-hidden="true">✓</span> 설정 적용</button>
-          </div>
-        </article>
-
-
-        <article class="glass telemetry">
-          <div class="tele-item"><span>현재 속도</span><strong id="currentSpeed">--</strong><small>m/s</small><small class="tele-detail" id="currentSpeedStatus">속도 수신 없음</small></div>
-          <div class="tele-item"><span>주행 거리</span><strong id="travelDistance">--</strong><small>m</small><small class="tele-detail" id="distanceStatus">이번 실행 누적</small></div>
-          <div class="tele-item"><span>LiDAR</span><strong id="lidarState" class="lidar-value">미연결</strong><small class="tele-detail" id="lidarRate">스캔 수신 없음</small></div>
-        </article>
-      </section>
-
-      <section class="glass camera-panel" id="cameraPanel" aria-label="LIMO 실시간 전방 카메라">
-        <div class="camera-panel-header"><div><span class="overline">ROBOT CAMERA</span><h2>실시간 전방 영상</h2></div><div class="camera-panel-actions"><span id="cameraState" class="camera-state">연결 대기</span><button class="snapshot-button" id="snapshotButton" type="button" aria-label="현재 카메라 사진 기록" title="현재 화면을 블랙박스 사진으로 저장"><span aria-hidden="true">▣</span> 사진 기록</button></div></div>
-        <div class="camera-viewport">
-          <img id="camera" alt="LIMO 로봇 전방 카메라 실시간 영상" hidden />
-          <div id="cameraPlaceholder" role="status">로봇 카메라에 연결 중입니다…</div>
+    <div class="app">
+      <header class="glass header">
+        <button
+          class="brand brand-menu-button"
+          id="brandMenuButton"
+          type="button"
+          aria-label="화면 메뉴 열기"
+          aria-expanded="false"
+        >
+          <span class="brand-icon"><i></i><i></i></span
+          ><span><b>Unity</b><small>LIMO PRO</small></span>
+        </button>
+        <div class="mission"><span class="signal" id="robotSignal">ROBOT WAITING</span></div>
+        <div class="header-actions">
+          <span class="role-badge" id="roleBadge">권한 확인 중</span><span id="clock">--:--:--</span
+          ><button class="icon-button" id="cameraButton" aria-label="로봇 카메라 켜기 또는 끄기">
+            ◉</button
+          ><button
+            class="icon-button"
+            id="fullscreenButton"
+            type="button"
+            aria-label="전체 화면"
+            title="전체 화면"
+            aria-pressed="false"
+          >
+            ⛶</button
+          ><button
+            class="icon-button"
+            id="logoutButton"
+            type="button"
+            title="로그아웃"
+            aria-label="로그아웃"
+          >
+            ↪
+          </button>
         </div>
-        <div class="camera-panel-footer"><span>/camera/color/image_raw/compressed</span><span id="cameraInfo">수신 대기</span></div>
-      </section>
+      </header>
 
-      <section class="glass map-panel" id="mapPanel" aria-labelledby="mapTitle">
-        <div class="camera-panel-header"><div><span class="overline">3D POINT CLOUD</span><h2 id="mapTitle">Mapping 통합 주행 지도</h2></div><div class="map-controls"><span class="camera-state" id="mapState">불러오는 중</span><button id="toggleKeepout" type="button" title="큰 2D 지도에서 이동 금지 구역 관리" disabled><span aria-hidden="true">⊘</span> <b>이동 금지 구역 관리</b></button><button id="calibrateRobot" type="button" title="2D 지도에서 로봇의 초기 위치와 방향 설정"><span aria-hidden="true">⌖</span> 2D 로컬라이제이션</button><button id="resetMapView" type="button" title="3D 지도 시점 초기화"><span aria-hidden="true">↻</span> 시점 초기화</button></div></div>
-        <div class="map-viewport" id="mapViewport"><canvas id="mapCanvas" aria-label="마우스로 회전하고 확대할 수 있는 3D 포인트클라우드 지도"></canvas><div class="map-placeholder" id="mapPlaceholder"><span class="map-symbol" aria-hidden="true">⌖</span><b>3D 지도를 불러오고 있습니다</b><p>잠시 기다려 주세요.</p></div><aside class="mini-map" id="miniMap"><header><div><span>TOP VIEW</span><b id="miniMapTitle">2D 미니맵</b></div><div class="mini-map-actions"><button id="miniMapOut" type="button" title="미니맵 축소">−</button><button id="miniMapIn" type="button" title="미니맵 확대">＋</button><button id="toggleMiniMap" type="button" title="미니맵 접기">⌃</button></div></header><div class="mini-map-body"><canvas id="miniMapCanvas" aria-label="위에서 본 2D 지도"></canvas><small id="miniMapHint">로컬라이제이션 버튼을 눌러 위치를 지정하세요</small></div></aside><div class="map-calibration" id="mapCalibration" hidden><div><b>2D 로컬라이제이션</b><small id="calibrationGuide">2D 지도에서 로봇의 현재 위치를 클릭하세요.</small></div><label>방향 <output id="headingValue">0°</output><input id="headingInput" type="range" min="-180" max="180" step="1" value="0"></label><div class="calibration-actions"><button id="clearCalibration" type="button">선택 초기화</button><button id="cancelCalibration" type="button">취소</button><button id="applyCalibration" type="button" disabled>로컬라이제이션 적용</button></div></div><div class="keepout-editor" id="keepoutEditor" hidden><div><b>이동 금지 구역 관리</b><small id="keepoutGuide">추가할 위치를 2D 지도에서 선택하세요.</small></div><div class="keepout-editor-count"><span>설정 구역</span><strong id="keepoutCount">0</strong></div><div class="keepout-editor-radius"><span>반경(m)</span><button id="keepoutRadiusDown" type="button" aria-label="반경 0.1m 감소">−</button><output id="keepoutRadiusValue">0.5</output><button id="keepoutRadiusUp" type="button" aria-label="반경 0.1m 증가">＋</button></div><div class="keepout-editor-actions"><button id="keepoutAddMode" type="button" class="active">＋ 구역 추가</button><button id="keepoutDeleteMode" type="button">－ 구역 삭제</button><button id="closeKeepoutEditor" type="button">편집 완료</button></div></div><div class="map-help" id="mapHelp" aria-label="3D 지도 조작 방법"><span><i aria-hidden="true">◉</i> 좌클릭 <b>회전</b></span><span><i aria-hidden="true">✥</i> 우클릭 <b>이동</b></span><span><i aria-hidden="true">↕</i> 휠 <b>확대·축소</b></span></div></div>
-        <div class="camera-panel-footer"><span id="mapPointCount">Mapping · 5cm voxel</span><span id="mapRobotState">/odom 위치 수신 대기</span></div>
-      </section>
-
-      <section class="bottom-row">
-        <article class="glass drive-panel" id="drivePanel">
-          <div class="panel-title"><div><span class="overline">MANUAL DRIVE</span><h2>수동 제어</h2></div><button id="manualToggle" type="button" class="manual-toggle" aria-pressed="false" title="수동 제어 켜기/끄기"><span aria-hidden="true">⏻</span> <b id="manualToggleLabel">OFF</b></button></div>
-          <div class="drive-body">
-            <div class="dpad" role="group" aria-label="로봇 방향 제어">
-              <button class="direction up-left" data-direction="forward-left" aria-label="전진 및 좌회전"><span>↖</span><small>E</small></button>
-              <button class="direction up-right" data-direction="forward-right" aria-label="전진 및 우회전"><span>↗</span><small>Q</small></button>
-              <button class="direction down-left" data-direction="backward-left" aria-label="후진 및 좌회전"><span>↙</span><small>C</small></button>
-              <button class="direction down-right" data-direction="backward-right" aria-label="후진 및 우회전"><span>↘</span><small>Z</small></button>
-              <button class="direction up" data-direction="forward" aria-label="전진"><span>↑</span><small>W</small></button>
-              <button class="direction left" data-direction="left" aria-label="좌회전"><span>←</span><small>A</small></button>
-              <button class="stop" id="stopButton" aria-label="정지"><i></i><small>S · STOP</small></button>
-              <button class="direction right" data-direction="right" aria-label="우회전"><span>→</span><small>D</small></button>
-              <button class="direction down" data-direction="backward" aria-label="후진"><span>↓</span><small>X</small></button>
-            </div>
-            <div class="speed-control"><div><span>주행 속도</span><b><output id="speedValue">0.2</output> m/s</b></div><div class="speed-stepper"><button type="button" id="speedDown" aria-label="속도 0.1 m/s 감소">−</button><input id="speed" type="range" min="0.1" max="0.5" step="0.1" value="0.2"><button type="button" id="speedUp" aria-label="속도 0.1 m/s 증가">＋</button></div><button class="emergency" id="emergency"><i>!</i><span><b>비상 정지</b><small>주행 명령 차단 및 정지 전송</small></span></button></div>
-          </div>
-        </article>
-
-
-      <article class="glass activity-panel">
-          <div class="panel-title"><div><span class="overline">SYSTEM FEED</span><h2>실시간 상태</h2></div><span class="live-dot"><i></i>LIVE</span></div>
-          <div class="status-list">
-            <div><span class="status-icon blue">⌖</span><p><b>위치 추정</b><small>데이터 미연결</small></p><em>대기</em></div>
-            <div><span class="status-icon amber">◒</span><p><b>전방 장애물</b><small id="obstacleDetail">LiDAR 수신 대기</small></p><em id="obstacleState" class="obstacle-state">대기</em></div>
-            <section class="detection-section" aria-labelledby="detectionTitle">
-              <span class="overline" id="detectionTitle">DEEP LEARNING DETECTION</span>
-              <div class="detection-grid">
-                <div class="detection-item" id="detection-liquid"><b>액체</b><small>모델 미연결</small><em>대기</em></div>
-                <div class="detection-item" id="detection-box"><b>박스</b><small>모델 미연결</small><em>대기</em></div>
-                <div class="detection-item" id="detection-pallet"><b>팔레트</b><small>모델 미연결</small><em>대기</em></div>
-                <div class="detection-item" id="detection-nut"><b>너트</b><small>모델 미연결</small><em>대기</em></div>
-                <div class="detection-item" id="detection-bolt"><b>볼트</b><small>모델 미연결</small><em>대기</em></div>
+      <main>
+        <section class="top-row">
+          <article class="glass robot-card">
+            <div class="card-head">
+              <div>
+                <span class="overline">ACTIVE ROBOT</span>
+                <h1>LIMO PRO</h1>
               </div>
-            </section>
+              <button class="more">•••</button>
+            </div>
+            <div class="robot-state">
+              <span class="pulse"><i></i></span>
+              <div><b id="robotConnection">로봇 연결 대기</b><small>ROS 토픽 연결 상태</small></div>
+            </div>
+            <div class="mini-stats">
+              <div
+                title="전압으로 계산한 참고용 예상 잔량입니다. 부하·온도·배터리 노후도에 따라 실제 잔량과 다를 수 있습니다."
+              >
+                <span>배터리 예상 잔량</span
+                ><b><output id="batteryPercent">--</output><small> %</small></b
+                ><small id="batteryStatus" class="stat-detail">수신 대기</small>
+              </div>
+              <div title="PC와 로봇 사이의 ICMP 왕복 응답 시간">
+                <span>네트워크 · 로봇 RTT</span
+                ><b><output id="networkLatency">--</output><small> ms</small></b
+                ><small id="networkStatus" class="stat-detail">측정 중</small>
+              </div>
+            </div>
+          </article>
+
+          <article class="glass mission-setup" aria-labelledby="missionSetupTitle">
+            <div class="mission-setup-heading">
+              <div>
+                <span class="overline">MISSION SETUP</span>
+                <h2 id="missionSetupTitle">주행 경로 설정</h2>
+              </div>
+              <span class="mission-selection-state" id="missionSelectionState">설정 대기</span>
+            </div>
+            <div class="mission-selectors">
+              <label for="trajectorySelect"
+                ><span>ROUTE / WAYPOINT</span
+                ><span class="select-shell"
+                  ><select id="trajectorySelect" aria-label="순찰 경로 또는 Waypoint 선택">
+                    <option value="" selected>불러오는 중…</option></select
+                  ><i aria-hidden="true">⌄</i></span
+                ></label
+              >
+              <button class="mission-apply" id="missionApply" type="button">
+                <span aria-hidden="true">✓</span> 설정 적용
+              </button>
+            </div>
+          </article>
+
+          <article class="glass telemetry">
+            <div class="tele-item">
+              <span>현재 속도</span><strong id="currentSpeed">--</strong><small>m/s</small
+              ><small class="tele-detail" id="currentSpeedStatus">속도 수신 없음</small>
+            </div>
+            <div class="tele-item">
+              <span>주행 거리</span><strong id="travelDistance">--</strong><small>m</small
+              ><small class="tele-detail" id="distanceStatus">이번 실행 누적</small>
+            </div>
+            <div class="tele-item">
+              <span>LiDAR</span><strong id="lidarState" class="lidar-value">미연결</strong
+              ><small class="tele-detail" id="lidarRate">스캔 수신 없음</small>
+            </div>
+          </article>
+        </section>
+
+        <section class="glass camera-panel" id="cameraPanel" aria-label="LIMO 실시간 전방 카메라">
+          <div class="camera-panel-header">
+            <div>
+              <span class="overline">ROBOT CAMERA</span>
+              <h2>실시간 전방 영상</h2>
+            </div>
+            <div class="camera-panel-actions">
+              <span id="cameraState" class="camera-state">연결 대기</span
+              ><button
+                class="snapshot-button"
+                id="snapshotButton"
+                type="button"
+                aria-label="현재 카메라 사진 기록"
+                title="현재 화면을 블랙박스 사진으로 저장"
+              >
+                <span aria-hidden="true">▣</span> 사진 기록
+              </button>
+            </div>
           </div>
-        </article>
-      </section>
+          <div class="camera-viewport">
+            <img id="camera" alt="LIMO 로봇 전방 카메라 실시간 영상" hidden />
+            <div id="cameraPlaceholder" role="status">로봇 카메라에 연결 중입니다…</div>
+          </div>
+          <div class="camera-panel-footer">
+            <span>/camera/color/image_raw/compressed</span><span id="cameraInfo">수신 대기</span>
+          </div>
+        </section>
 
+        <section class="glass map-panel" id="mapPanel" aria-labelledby="mapTitle">
+          <div class="camera-panel-header">
+            <div>
+              <span class="overline">3D POINT CLOUD</span>
+              <h2 id="mapTitle">Mapping 통합 주행 지도</h2>
+            </div>
+            <div class="map-controls">
+              <span class="camera-state" id="mapState">불러오는 중</span
+              ><button
+                id="toggleKeepout"
+                type="button"
+                title="큰 2D 지도에서 이동 금지 구역 관리"
+                disabled
+              >
+                <span aria-hidden="true">⊘</span> <b>이동 금지 구역 관리</b></button
+              ><button
+                id="calibrateRobot"
+                type="button"
+                title="2D 지도에서 로봇의 초기 위치와 방향 설정"
+              >
+                <span aria-hidden="true">⌖</span> 2D 로컬라이제이션</button
+              ><button id="resetMapView" type="button" title="3D 지도 시점 초기화">
+                <span aria-hidden="true">↻</span> 시점 초기화
+              </button>
+            </div>
+          </div>
+          <div class="map-viewport" id="mapViewport">
+            <canvas
+              id="mapCanvas"
+              aria-label="마우스로 회전하고 확대할 수 있는 3D 포인트클라우드 지도"
+            ></canvas>
+            <div class="map-placeholder" id="mapPlaceholder">
+              <span class="map-symbol" aria-hidden="true">⌖</span><b>3D 지도를 불러오고 있습니다</b>
+              <p>잠시 기다려 주세요.</p>
+            </div>
+            <aside class="mini-map" id="miniMap">
+              <header>
+                <div><span>TOP VIEW</span><b id="miniMapTitle">2D 미니맵</b></div>
+                <div class="mini-map-actions">
+                  <button id="miniMapOut" type="button" title="미니맵 축소">−</button
+                  ><button id="miniMapIn" type="button" title="미니맵 확대">＋</button
+                  ><button id="toggleMiniMap" type="button" title="미니맵 접기">⌃</button>
+                </div>
+              </header>
+              <div class="mini-map-body">
+                <canvas id="miniMapCanvas" aria-label="위에서 본 2D 지도"></canvas
+                ><small id="miniMapHint">로컬라이제이션 버튼을 눌러 위치를 지정하세요</small>
+              </div>
+            </aside>
+            <div class="map-calibration" id="mapCalibration" hidden>
+              <div>
+                <b>2D 로컬라이제이션</b
+                ><small id="calibrationGuide">2D 지도에서 로봇의 현재 위치를 클릭하세요.</small>
+              </div>
+              <label
+                >방향 <output id="headingValue">0°</output
+                ><input id="headingInput" type="range" min="-180" max="180" step="1" value="0"
+              /></label>
+              <div class="calibration-actions">
+                <button id="clearCalibration" type="button">선택 초기화</button
+                ><button id="cancelCalibration" type="button">취소</button
+                ><button id="applyCalibration" type="button" disabled>로컬라이제이션 적용</button>
+              </div>
+            </div>
+            <div class="keepout-editor" id="keepoutEditor" hidden>
+              <div>
+                <b>이동 금지 구역 관리</b
+                ><small id="keepoutGuide">추가할 위치를 2D 지도에서 선택하세요.</small>
+              </div>
+              <div class="keepout-editor-count">
+                <span>설정 구역</span><strong id="keepoutCount">0</strong>
+              </div>
+              <div class="keepout-editor-radius">
+                <span>반경(m)</span
+                ><button id="keepoutRadiusDown" type="button" aria-label="반경 0.1m 감소">−</button
+                ><output id="keepoutRadiusValue">0.5</output
+                ><button id="keepoutRadiusUp" type="button" aria-label="반경 0.1m 증가">＋</button>
+              </div>
+              <div class="keepout-editor-actions">
+                <button id="keepoutAddMode" type="button" class="active">＋ 구역 추가</button
+                ><button id="keepoutDeleteMode" type="button">－ 구역 삭제</button
+                ><button id="closeKeepoutEditor" type="button">편집 완료</button>
+              </div>
+            </div>
+            <div class="map-help" id="mapHelp" aria-label="3D 지도 조작 방법">
+              <span><i aria-hidden="true">◉</i> 좌클릭 <b>회전</b></span
+              ><span><i aria-hidden="true">✥</i> 우클릭 <b>이동</b></span
+              ><span><i aria-hidden="true">↕</i> 휠 <b>확대·축소</b></span>
+            </div>
+          </div>
+          <div class="camera-panel-footer">
+            <span id="mapPointCount">Mapping · 5cm voxel</span
+            ><span id="mapRobotState">/odom 위치 수신 대기</span>
+          </div>
+        </section>
 
-    </main>
+        <section class="bottom-row">
+          <article class="glass drive-panel" id="drivePanel">
+            <div class="panel-title">
+              <div>
+                <span class="overline">MANUAL DRIVE</span>
+                <h2>수동 제어</h2>
+              </div>
+              <button
+                id="manualToggle"
+                type="button"
+                class="manual-toggle"
+                aria-pressed="false"
+                title="수동 제어 켜기/끄기"
+              >
+                <span aria-hidden="true">⏻</span> <b id="manualToggleLabel">OFF</b>
+              </button>
+            </div>
+            <div class="drive-body">
+              <div class="dpad" role="group" aria-label="로봇 방향 제어">
+                <button
+                  class="direction up-left"
+                  data-direction="forward-left"
+                  aria-label="전진 및 좌회전"
+                >
+                  <span>↖</span><small>E</small>
+                </button>
+                <button
+                  class="direction up-right"
+                  data-direction="forward-right"
+                  aria-label="전진 및 우회전"
+                >
+                  <span>↗</span><small>Q</small>
+                </button>
+                <button
+                  class="direction down-left"
+                  data-direction="backward-left"
+                  aria-label="후진 및 좌회전"
+                >
+                  <span>↙</span><small>C</small>
+                </button>
+                <button
+                  class="direction down-right"
+                  data-direction="backward-right"
+                  aria-label="후진 및 우회전"
+                >
+                  <span>↘</span><small>Z</small>
+                </button>
+                <button class="direction up" data-direction="forward" aria-label="전진">
+                  <span>↑</span><small>W</small>
+                </button>
+                <button class="direction left" data-direction="left" aria-label="좌회전">
+                  <span>←</span><small>A</small>
+                </button>
+                <button class="stop" id="stopButton" aria-label="정지">
+                  <i></i><small>S · STOP</small>
+                </button>
+                <button class="direction right" data-direction="right" aria-label="우회전">
+                  <span>→</span><small>D</small>
+                </button>
+                <button class="direction down" data-direction="backward" aria-label="후진">
+                  <span>↓</span><small>X</small>
+                </button>
+              </div>
+              <div class="speed-control">
+                <div>
+                  <span>주행 속도</span><b><output id="speedValue">0.2</output> m/s</b>
+                </div>
+                <div class="speed-stepper">
+                  <button type="button" id="speedDown" aria-label="속도 0.1 m/s 감소">−</button
+                  ><input
+                    id="speed"
+                    type="range"
+                    min="0.1"
+                    max="0.5"
+                    step="0.1"
+                    value="0.2"
+                  /><button type="button" id="speedUp" aria-label="속도 0.1 m/s 증가">＋</button>
+                </div>
+                <button class="emergency" id="emergency">
+                  <i>!</i><span><b>비상 정지</b><small>주행 명령 차단 및 정지 전송</small></span>
+                </button>
+              </div>
+            </div>
+          </article>
 
-    <footer><span>WEGO ROBOTICS</span><span id="driveStatus">수동 제어 대기 중</span><span>ROS2 · NAV2</span></footer>
-  </div>
+          <article class="glass activity-panel">
+            <div class="panel-title">
+              <div>
+                <span class="overline">SYSTEM FEED</span>
+                <h2>실시간 상태</h2>
+              </div>
+              <span class="live-dot"><i></i>LIVE</span>
+            </div>
+            <div class="status-list">
+              <div>
+                <span class="status-icon blue">⌖</span>
+                <p><b>위치 추정</b><small>데이터 미연결</small></p>
+                <em>대기</em>
+              </div>
+              <div>
+                <span class="status-icon amber">◒</span>
+                <p><b>전방 장애물</b><small id="obstacleDetail">LiDAR 수신 대기</small></p>
+                <em id="obstacleState" class="obstacle-state">대기</em>
+              </div>
+              <section class="detection-section" aria-labelledby="detectionTitle">
+                <span class="overline" id="detectionTitle">DEEP LEARNING DETECTION</span>
+                <div class="detection-grid">
+                  <div class="detection-item" id="detection-liquid">
+                    <b>액체</b><small>모델 미연결</small><em>대기</em>
+                  </div>
+                  <div class="detection-item" id="detection-box">
+                    <b>박스</b><small>모델 미연결</small><em>대기</em>
+                  </div>
+                  <div class="detection-item" id="detection-pallet">
+                    <b>팔레트</b><small>모델 미연결</small><em>대기</em>
+                  </div>
+                  <div class="detection-item" id="detection-nut">
+                    <b>너트</b><small>모델 미연결</small><em>대기</em>
+                  </div>
+                  <div class="detection-item" id="detection-bolt">
+                    <b>볼트</b><small>모델 미연결</small><em>대기</em>
+                  </div>
+                </div>
+              </section>
+            </div>
+          </article>
+        </section>
+        <aside class="glass pm2-panel" aria-label="PM2 프로세스 상태">
+          <div class="pm2-header">
+            <h2>PM2</h2>
+            <span class="pm2-badge"><i></i>연결 대기</span>
+          </div>
+          <div class="pm2-grid">
+            <div><span>DAEMON</span><b id="pm2Daemon">OFFLINE</b></div>
+            <div><span>PROCESSES</span><b id="pm2Processes">0</b></div>
+            <div><span>CPU</span><b id="pm2Cpu">--%</b></div>
+            <div><span>MEMORY</span><b id="pm2Memory">-- MB</b></div>
+          </div>
+        </aside>
+        <aside class="glass log-overlay" id="logOverlay" aria-label="시스템 로그">
+          <div class="log-header">
+            <div class="log-title">
+              <span class="log-status"></span>
+              <div>
+                <span class="overline">LIVE CONSOLE</span>
+                <h2>시스템 로그</h2>
+              </div>
+            </div>
+            <div class="log-actions">
+              <button id="saveLog" type="button">SAVE</button
+              ><button id="clearLog" type="button">CLEAR</button
+              ><button id="toggleLog" type="button" aria-label="로그 창 접기" aria-expanded="true">
+                −
+              </button>
+            </div>
+          </div>
+          <div class="log-output" id="logOutput" role="log" aria-live="polite"></div>
+        </aside>
+      </main>
 
-  <nav class="brand-menu brand-menu-top" id="brandMenu" aria-label="화면 이동"><a class="active" href="/">대시보드 <small>CONTROL</small></a><a href="/blackbox.html">블랙박스 기록 <small>SNAPSHOTS</small></a></nav>
-
-
-
-
-
-  <aside class="glass pm2-panel" aria-label="PM2 프로세스 상태">
-    <div class="pm2-header">
-      <h2>PM2</h2>
-      <span class="pm2-badge"><i></i>연결 대기</span>
+      <footer>
+        <span>WEGO ROBOTICS</span><span id="driveStatus">수동 제어 대기 중</span
+        ><span>ROS2 · NAV2</span>
+      </footer>
     </div>
-    <div class="pm2-grid">
-      <div><span>DAEMON</span><b id="pm2Daemon">OFFLINE</b></div>
-      <div><span>PROCESSES</span><b id="pm2Processes">0</b></div>
-      <div><span>CPU</span><b id="pm2Cpu">--%</b></div>
-      <div><span>MEMORY</span><b id="pm2Memory">-- MB</b></div>
-    </div>
-  </aside>
 
-  <aside class="glass log-overlay" id="logOverlay" aria-label="시스템 로그">
-    <div class="log-header">
-      <div class="log-title"><span class="log-status"></span><div><span class="overline">LIVE CONSOLE</span><h2>시스템 로그</h2></div></div>
-      <div class="log-actions"><button id="saveLog" type="button">SAVE</button><button id="clearLog" type="button">CLEAR</button><button id="toggleLog" type="button" aria-label="로그 창 접기" aria-expanded="true">−</button></div>
-    </div>
-    <div class="log-output" id="logOutput" role="log" aria-live="polite"></div>
-  </aside>
+    <nav class="brand-menu brand-menu-top" id="brandMenu" aria-label="화면 이동">
+      <a class="active" href="/">대시보드 <small>CONTROL</small></a
+      ><a href="/blackbox.html">블랙박스 기록 <small>SNAPSHOTS</small></a>
+    </nav>
 
-  <div class="toast" id="toast"><i></i><span><b>카메라를 연결합니다</b><small>브라우저 권한을 허용해주세요.</small></span></div>
-  <script src="/assets/js/app.js?v=20260914-multi-keepout"></script>
-  <script src="/assets/js/bridge.js?v=20260916-manual-toggle"></script>
-  <script src="/assets/js/map3d.js?v=20260916-map-v2-waypoints"></script>
-</body>
+    <div class="toast" id="toast">
+      <i></i><span><b>카메라를 연결합니다</b><small>브라우저 권한을 허용해주세요.</small></span>
+    </div>
+    <script src="/assets/js/app.js?v=20260914-multi-keepout"></script>
+    <script src="/assets/js/bridge.js?v=20260916-manual-toggle"></script>
+    <script src="/assets/js/map3d.js?v=20260916-map-v2-waypoints"></script>
+  </body>
 </html>

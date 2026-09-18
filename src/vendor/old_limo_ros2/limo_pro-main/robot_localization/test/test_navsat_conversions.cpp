@@ -39,11 +39,11 @@
 void NavsatConversionsTest(
   const double lat, const double lon,
   const double UTMNorthing, const double UTMEasting,
-  const std::string UTMZone, const double gamma)
+  const std::string & UTMZone, const double gamma)
 {
   double UTMNorthing_new;
   double UTMEasting_new;
-  std::string UTMZone_new;
+  const std::string & UTMZone_new;
   double gamma_new;
   robot_localization::navsat_conversions::LLtoUTM(
     lat, lon, UTMNorthing_new, UTMEasting_new, UTMZone_new, gamma_new);

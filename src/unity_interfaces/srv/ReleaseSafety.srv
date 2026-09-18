@@ -1,8 +1,10 @@
+# 운영자 확인, 인증 토큰, 최신 자체 점검이 모두 필요하다.
 string command_id
 string actor
-# Operator acknowledgement is not authentication or self-check success.
 bool acknowledgement false
 builtin_interfaces/Time stamp
+# 인증 토큰은 로그나 화면에 출력하지 않는다.
+string auth_token
 ---
 bool accepted false
 string command_id

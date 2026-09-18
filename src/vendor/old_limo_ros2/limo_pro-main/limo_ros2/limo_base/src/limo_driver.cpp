@@ -484,8 +484,9 @@ void LimoDriver::publishIMUData(double stamp) {
 
     if (flag==0)
     {
-        double present_theta_ =imu_data_.yaw;
-        double last_theta_ = imu_data_.yaw;
+        // 지역 변수를 새로 만들지 않고 누적 회전에 사용하는 상태를 초기화한다.
+        present_theta_ = imu_data_.yaw;
+        last_theta_ = imu_data_.yaw;
         flag=1;    
         
     }

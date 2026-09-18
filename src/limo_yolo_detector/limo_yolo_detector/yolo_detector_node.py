@@ -12,9 +12,6 @@ from rclpy.qos import qos_profile_sensor_data
 from sensor_msgs.msg import Image
 from std_msgs.msg import String
 from ultralytics import YOLO
-from vision_msgs.msg import Detection2D, Detection2DArray, ObjectHypothesisWithPose
-
-IMPLEMENTATION_STATUS = 'implemented_missing_system_dependency'
 
 
 class LimoYoloDetector(Node):
@@ -61,13 +58,6 @@ class LimoYoloDetector(Node):
         self.publish_annotated = self.get_parameter("publish_annotated").value
 
         self.detections_publisher = self.create_publisher(String, detections_topic, 10)
-        # Same Detection2DArray dialect and topic unity_vision's liquid
-        # detector already publishes on - detection_localizer/confirmer/
-        # event_manager are class_id-generic and need no changes to also
-        # localize and respond to these (see 대화기록.md 2026-09-16).
-        self.unity_detections_publisher = self.create_publisher(
-            Detection2DArray, "/unity/detections", 10
-        )
         self.annotated_publisher = self.create_publisher(
             Image, annotated_image_topic, qos_profile_sensor_data
         )
@@ -137,9 +127,7 @@ class LimoYoloDetector(Node):
                     )
 
             # 같은 물체가 연속으로 확인된 경우에만 최종 탐지로 사용
-            detections, confirmed_box_indices, confirmed_candidates = (
-                self.confirm_detections(candidates)
-            )
+            detections, confirmed_box_indices = self.confirm_detections(candidates)
 
             payload = {
                 "header": {
@@ -153,9 +141,6 @@ class LimoYoloDetector(Node):
                 "detections": detections,
             }
             self.detections_publisher.publish(String(data=json.dumps(payload)))
-            self.unity_detections_publisher.publish(
-                self.build_unity_detections(confirmed_candidates, message)
-            )
 
             if self.publish_annotated:
                 # 확정되지 않은 후보는 바운딩 박스 영상에서도 제거
@@ -179,7 +164,6 @@ class LimoYoloDetector(Node):
         used_track_indices = set()
         confirmed_detections = []
         confirmed_box_indices = []
-        confirmed_candidates = []
 
         for candidate in candidates:
             best_track_index = None
@@ -214,31 +198,9 @@ class LimoYoloDetector(Node):
             if consecutive_frames >= self.confirmation_frames:
                 confirmed_detections.append(candidate["payload"])
                 confirmed_box_indices.append(candidate["box_index"])
-                confirmed_candidates.append(candidate)
 
         self.tracks = current_tracks
-        return confirmed_detections, confirmed_box_indices, confirmed_candidates
-
-    @staticmethod
-    def build_unity_detections(confirmed_candidates, source_message):
-        """Detection2DArray matching unity_vision/object_detector.py's own
-        construction exactly, so detection_localizer/confirmer/event_manager
-        need no code change to also handle these (class_id-generic)."""
-        array = Detection2DArray(header=source_message.header)
-        for candidate in confirmed_candidates:
-            x_min, y_min, x_max, y_max = candidate["bbox"]
-            hypothesis = ObjectHypothesisWithPose()
-            hypothesis.hypothesis.class_id = candidate["payload"]["class_name"]
-            hypothesis.hypothesis.score = candidate["payload"]["confidence"]
-            detection = Detection2D(
-                header=source_message.header, results=[hypothesis], id=""
-            )
-            detection.bbox.center.position.x = (x_min + x_max) / 2.0
-            detection.bbox.center.position.y = (y_min + y_max) / 2.0
-            detection.bbox.size_x = x_max - x_min
-            detection.bbox.size_y = y_max - y_min
-            array.detections.append(detection)
-        return array
+        return confirmed_detections, confirmed_box_indices
 
     @staticmethod
     def bbox_iou(first, second):

@@ -1,4 +1,78 @@
 <!doctype html>
 <html lang="ko">
-<head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>Wego · 관제 로그인</title><link rel="stylesheet" href="/assets/css/login.css"></head>
-<body><main class="login-shell"><section class="intro"><video class="intro-video" autoplay muted loop playsinline preload="metadata" aria-hidden="true"><source src="/assets/login-background.mp4" type="video/mp4"></video><div class="video-shade" aria-hidden="true"></div><a class="brand" href="/login.html"><span class="mark">W</span> Wego <small>LIMO PRO</small></a><div class="intro-copy"><span class="eyebrow">MISSION CONTROL</span><h1>현장의 움직임을,<br>한눈에.</h1><p>로봇의 상태와 카메라 영상을 확인하고<br>관제 대시보드에서 운영을 시작하세요.</p></div><div class="orbit" aria-hidden="true"></div><footer>TEAM UNITY <span>ROBOT MONITORING SYSTEM</span></footer></section><section class="form-panel"><div class="form-wrap"><span class="eyebrow">OPERATOR ACCESS</span><h2>관제 로그인</h2><p class="description">관제 계정으로 로그인해 주세요.</p><form id="loginForm"><label for="username">아이디</label><input id="username" name="username" autocomplete="username" placeholder="아이디를 입력하세요" required maxlength="128"><label for="password">비밀번호</label><div class="password-wrap"><input id="password" name="password" type="password" autocomplete="current-password" placeholder="비밀번호를 입력하세요" required maxlength="1024"><button id="togglePassword" type="button" aria-label="비밀번호 표시" aria-pressed="false">표시</button></div><p id="loginError" role="alert" aria-live="polite"></p><button class="submit" id="submitButton" type="submit">로그인 <span>→</span></button></form><p class="help">계정 정보는 대시보드 관리자에게 문의해 주세요.</p></div><small class="footnote">WEGO LIMO PRO · CONTROL CENTER</small></section></main><script src="/assets/js/login.js"></script></body></html>
+  <head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width,initial-scale=1" />
+    <title>Wego · 관제 로그인</title>
+    <link rel="stylesheet" href="/assets/css/login.css" />
+  </head>
+  <body>
+    <main class="login-shell">
+      <section class="intro">
+        <video
+          class="intro-video"
+          autoplay
+          muted
+          loop
+          playsinline
+          preload="metadata"
+          aria-hidden="true"
+        >
+          <source src="/assets/login-background.mp4" type="video/mp4" />
+        </video>
+        <div class="video-shade" aria-hidden="true"></div>
+        <a class="brand" href="/login.html"
+          ><span class="mark">W</span> Wego <small>LIMO PRO</small></a
+        >
+        <div class="intro-copy">
+          <span class="eyebrow">MISSION CONTROL</span>
+          <h1>현장의 움직임을,<br />한눈에.</h1>
+          <p>로봇의 상태와 카메라 영상을 확인하고<br />관제 대시보드에서 운영을 시작하세요.</p>
+        </div>
+        <div class="orbit" aria-hidden="true"></div>
+        <footer>TEAM UNITY <span>ROBOT MONITORING SYSTEM</span></footer>
+      </section>
+      <section class="form-panel">
+        <div class="form-wrap">
+          <span class="eyebrow">OPERATOR ACCESS</span>
+          <h2>관제 로그인</h2>
+          <p class="description">관제 계정으로 로그인해 주세요.</p>
+          <form id="loginForm">
+            <label for="username">아이디</label
+            ><input
+              id="username"
+              name="username"
+              autocomplete="username"
+              placeholder="아이디를 입력하세요"
+              required
+              maxlength="128"
+            /><label for="password">비밀번호</label>
+            <div class="password-wrap">
+              <input
+                id="password"
+                name="password"
+                type="password"
+                autocomplete="current-password"
+                placeholder="비밀번호를 입력하세요"
+                required
+                maxlength="1024"
+              /><button
+                id="togglePassword"
+                type="button"
+                aria-label="비밀번호 표시"
+                aria-pressed="false"
+              >
+                표시
+              </button>
+            </div>
+            <p id="loginError" role="alert" aria-live="polite"></p>
+            <button class="submit" id="submitButton" type="submit">로그인 <span>→</span></button>
+          </form>
+          <p class="help">계정 정보는 대시보드 관리자에게 문의해 주세요.</p>
+        </div>
+        <small class="footnote">WEGO LIMO PRO · CONTROL CENTER</small>
+      </section>
+    </main>
+    <script src="/assets/js/login.js"></script>
+  </body>
+</html>

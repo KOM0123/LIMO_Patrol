@@ -1,3 +1,4 @@
+# 요청 수락과 완료는 다르다. command_id가 같은 EventResponseState에서 완료를 확인한다.
 string STOP=STOP
 string SAVE_EVIDENCE=SAVE_EVIDENCE
 string MAP_MARKER=MAP_MARKER
@@ -9,21 +10,16 @@ string CONTINUE=CONTINUE
 string command_id
 string response_id
 string event_id
-# Approved numbered visual scenarios 1..6; 0 is invalid for this service.
 uint8 scenario_id
 string step
 string actor
 builtin_interfaces/Time stamp
 unity_interfaces/DetectionReference[] observations
-# map frame; location_valid=false forbids using the default origin as a target.
 geometry_msgs/PointStamped location
 bool location_valid false
-# REGISTER_KEEPOUT only: ground-plane radius estimate for this zone, in
-# meters. 0.0 means "use the adapter's configured default radius" - not a
-# zero-size zone. Ignored by every other step.
+# REGISTER_KEEPOUT에서만 사용하는 반경(m). 0이면 어댑터 기본 반경을 사용한다.
 float32 zone_radius_m 0.0
 ---
-# Acceptance is not completion. Track EventResponseState by command_id.
 bool accepted false
 string command_id
 string result_code

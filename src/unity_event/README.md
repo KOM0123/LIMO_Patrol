@@ -1,35 +1,18 @@
-# unity_event
+# unity_event — 탐지 사건과 대응 이력
 
-Event Manager 노드는 골격 상태이며 file_log.py에는 파일 저장/조회,
-event_core.py에는 사건 등록/중복/상태 변경 라이브러리가 있다.
-아래 모듈의 main()은 NotImplementedError로 실행을 거부하며 ROS 노드를 시작하지 않는다.
-console entry point와 launch 연결은 실제 구현 및 검증 단계에서 추가한다.
+최신 반영: 2026-09-16.
 
-| 구현 파일 (unity_event/ 내부) | 실행 위치 | 책임 |
-|---|---|---|
-| event_manager.py | limo | 사건 중복 제거, 사진과 JSONL 로그 저장 및 상태 변경 이력 관리 |
+- `event_manager.py`가 정지 → 증거 저장 → 지도 표시 → 알림 → 구역 등록 → 우회를 조정한다. 시나리오별 순서는 대응 계약을 따른다.
+- 원본/주석 이미지는 동일한 촬영 헤더의 프레임만 사용한다. 이미지가 늦으면 제한된 시간 동안 기다리고, 없으면 실패로 남긴다.
+- 완료된 흐름은 메모리의 8개 처리 슬롯에서 제거하고 JSONL 이력은 보존한다. 진행 중/실패 흐름을 몰래 버리지 않는다.
+- 이미 처리 중인 활성 사건은 중복 탐지로 다시 시작하지 않는다.
+- `/unity/events/set_status`는 관리자 토큰을 확인한다. 진행 중 대응을 건너뛰는 상태 변경은 거절한다.
+- 인증 토큰은 EventProcessor와 JSONL 이력에서 제거한다.
+- `/unity/events/retry`는 인증된 실패 우회 단계 재시도 API다. 저장 실패·모든 BLOCKED 상태의 범용 초기화 API는 아니다.
+- 저장 완료는 이미지 확정과 JSONL append/flush/fsync 뒤에 판정한다. 손상 이력의 자동 삭제/수정은 하지 않는다.
+- 화면의 SQLite 로그는 이 패키지의 JSONL 이벤트 이력과 별개다. 전체 이력 웹 패널/관리자 동기화는 아직 계획 상태다.
 
-입출력은 unity_bringup/config/system_skeleton.yaml을 따른다.
-config/development_plan.yaml은 구현 체크리스트이며 ROS 파라미터 파일이 아니다.
-지도 좌표, 모델 경로, 임계값과 인증 정보는 임의로 채우지 않는다.
-test/는 검증 전용이며 실제 로직은 위 모듈에 구현한다.
-공통 메시지와 서비스는 unity_interfaces를 사용한다.
+공통 빌드·배포 설정·실행 순서·검증 범위는 [프로젝트 README](../../README.md)를 따른다.
 
-전체 기준과 구현 순서는 docs/12_SYSTEM_SKELETON.md를 참고한다.
+이번 오프라인 회귀 검증은 전체 자체 패키지 기준 623개 테스트 통과이며, 실제 로봇 주행이나 GPU/오디오 장치 검증은 포함하지 않는다.
 
-인지 입력과 단계별 대응 연결은 docs/13_PERCEPTION_EVENT_FLOW.md에 정리했다.
-config/event_response_contract.yaml은 1~5번과 열린 제어반 예외를 담은 비실행 계약이다.
-ExecuteEventStep과 EventResponseState 자료형은 생성되지만 Event Manager 실행기는
-아직 없다. 사진/로그 저장, 제한 구역 적용과 우회를 실제 수행한 것으로 해석하지 않는다.
-
-config/file_log_contract.yaml은 JSONL 원본 추가 기록과 GUI 시작 시 재조회 계약이다.
-GUI는 조회·검색용 SQLite DB를 별도로 사용할 수 있다. 사건 ID별 최신 상태와 이력을 복원하고
-과거 제어 명령은 재실행하지 않는다. FileLogStore와 GUI용 HistoryLoader는
-임시 파일로 검증했지만 Event Manager와 화면에 연결하지 않았다.
-실제 저장 규칙과 남은 구현은 docs/15_STORAGE_CONFIG.md를 참고한다.
-
-라이브러리 API, 잠금, 실패 경계와 한계는 docs/17_FILE_LOG_IMPLEMENTATION.md에
-정리했다. 호출자가 준비한 사진 bytes를 저장하며 JPEG 디코딩은 하지 않는다.
-
-EventProcessor의 입력, 사용자 확정 재활성화 정책, 상태 명령의 v2 로그 및
-오류 전달 범위는 docs/18_EVENT_PROCESSOR.md를 참고한다. 실제 ROS 노드는 아니다.

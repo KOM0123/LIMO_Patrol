@@ -1,0 +1,106 @@
+<!doctype html>
+<html lang="ko">
+  <head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1" />
+    <title>후면 화면 로그인</title>
+    <style>
+      * {
+        box-sizing: border-box;
+      }
+      body {
+        margin: 0;
+        min-height: 100vh;
+        display: grid;
+        place-items: center;
+        padding: 24px;
+        background: #081719;
+        color: #edf9f5;
+        font-family: sans-serif;
+      }
+      main {
+        width: min(100%, 440px);
+        padding: 32px;
+        border: 1px solid #294447;
+        border-radius: 20px;
+        background: #102629;
+      }
+      h1 {
+        margin: 0 0 28px;
+        font-size: 26px;
+      }
+      form,
+      label {
+        display: grid;
+        gap: 10px;
+      }
+      form {
+        gap: 22px;
+      }
+      input,
+      button {
+        width: 100%;
+        min-height: 48px;
+        border: 1px solid #456166;
+        border-radius: 8px;
+        padding: 12px;
+        font: inherit;
+      }
+      input {
+        background: #081719;
+        color: inherit;
+      }
+      button {
+        background: #72f4cc;
+        color: #09211b;
+        font-weight: bold;
+        cursor: pointer;
+      }
+      button:disabled {
+        opacity: 0.6;
+        cursor: wait;
+      }
+      #result {
+        color: #ffb4b4;
+        min-height: 1.4em;
+      }
+    </style>
+  </head>
+  <body>
+    <main>
+      <h1>후면 화면 로그인</h1>
+      <form id="login">
+        <label>계정 <input id="user" autocomplete="username" required /></label>
+        <label
+          >비밀번호
+          <input id="password" type="password" autocomplete="current-password" required /></label
+        ><button type="submit">로그인</button>
+      </form>
+      <p id="result" role="status"></p>
+    </main>
+    <script>
+      document.querySelector('#login').onsubmit = async (event) => {
+        event.preventDefault();
+        const button = document.querySelector('button');
+        button.disabled = true;
+        try {
+          const response = await fetch('/api/login', {
+            method: 'POST',
+            signal: AbortSignal.timeout(5000),
+            headers: { 'Content-Type': 'application/json' },
+            body: JSON.stringify({
+              username: document.querySelector('#user').value,
+              password: document.querySelector('#password').value,
+            }),
+          });
+          if (!response.ok) throw new Error('로그인 실패');
+          location.href = '/';
+        } catch (error) {
+          document.querySelector('#result').textContent = error.message;
+        } finally {
+          button.disabled = false;
+        }
+      };
+    </script>
+  </body>
+</html>

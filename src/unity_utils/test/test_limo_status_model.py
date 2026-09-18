@@ -1,5 +1,3 @@
-"""Exercise receipt-time logic with deterministic clocks and generated data."""
-
 from copy import deepcopy
 
 from builtin_interfaces.msg import Time
@@ -15,18 +13,32 @@ NS = NANOSECONDS
 
 def sample():
     raw = LimoStatus(
-        vehicle_state=1, control_mode=1, battery_voltage=11.8,
-        error_code=0, motion_mode=0,
+        vehicle_state=1,
+        control_mode=1,
+        battery_voltage=11.8,
+        error_code=0,
+        motion_mode=0,
     )
-    raw.header.frame_id = 'base_link'
+    raw.header.frame_id = "base_link"
     raw.header.stamp = Time(sec=1, nanosec=700)
     return raw
 
 
-@pytest.mark.parametrize('timeout', [
-    0, -1, float('nan'), float('inf'), -float('inf'),
-    True, '1.5', None, 1e-12, 2**31,
-])
+@pytest.mark.parametrize(
+    "timeout",
+    [
+        0,
+        -1,
+        float("nan"),
+        float("inf"),
+        -float("inf"),
+        True,
+        "1.5",
+        None,
+        1e-12,
+        2**31,
+    ],
+)
 def test_reject_invalid_timeout(timeout):
     with pytest.raises(ValueError):
         LimoStatusModel(timeout)
@@ -54,14 +66,18 @@ def test_receipt_stamp_replaces_neither_original_data_nor_original_stamp():
     assert not snapshot.stale
     assert not snapshot.source_stamp_valid
     assert snapshot.raw.header.stamp != snapshot.received_at
-    assert deserialize_message(
-        serialize_message(snapshot), type(snapshot)) == snapshot
+    assert deserialize_message(serialize_message(snapshot), type(snapshot)) == snapshot
 
 
-@pytest.mark.parametrize('age_ns,stale', [
-    (0, False), (1_499_999_999, False),
-    (1_500_000_000, True), (2 * NS, True),
-])
+@pytest.mark.parametrize(
+    "age_ns,stale",
+    [
+        (0, False),
+        (1_499_999_999, False),
+        (1_500_000_000, True),
+        (2 * NS, True),
+    ],
+)
 def test_timeout_boundary(age_ns, stale):
     model = LimoStatusModel(1.5)
     model.receive(sample(), 100 * NS, 10 * NS)
@@ -78,9 +94,13 @@ def test_stopped_ros_clock_cannot_hide_missing_samples():
     assert result.age.sec == result.age.nanosec == 0
 
 
-@pytest.mark.parametrize('ros_now,steady_now', [
-    (99 * NS, 10 * NS), (100 * NS, 9 * NS),
-])
+@pytest.mark.parametrize(
+    "ros_now,steady_now",
+    [
+        (99 * NS, 10 * NS),
+        (100 * NS, 9 * NS),
+    ],
+)
 def test_clock_rewind_invalidates_until_next_receipt(ros_now, steady_now):
     model = LimoStatusModel(1.5)
     raw = sample()
@@ -125,7 +145,7 @@ def test_next_receipt_updates_all_fields_and_clears_only_freshness():
     model.receive(fault, 103 * NS, 13 * NS)
     snapshot = model.snapshot(103 * NS, 13 * NS)
     assert not snapshot.stale
-    # Freshness is not a claim that the robot is safe or its mode is allowed.
+
     assert snapshot.raw.error_code == 65535
     assert snapshot.raw.motion_mode == 2
     assert snapshot.raw.battery_voltage == 9.1
@@ -145,10 +165,15 @@ def test_snapshots_and_input_are_independent_copies():
     assert second.received_at.sec == 100
 
 
-@pytest.mark.parametrize('stamp', [
-    Time(), Time(sec=100), Time(sec=2_000_000_000),
-    Time(sec=1, nanosec=4_000_000_000),
-])
+@pytest.mark.parametrize(
+    "stamp",
+    [
+        Time(),
+        Time(sec=100),
+        Time(sec=2_000_000_000),
+        Time(sec=1, nanosec=4_000_000_000),
+    ],
+)
 def test_vendor_stamp_never_determines_freshness(stamp):
     raw = sample()
     raw.header.stamp = stamp
