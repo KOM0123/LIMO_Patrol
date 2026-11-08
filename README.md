@@ -1,4 +1,13 @@
-# Unity ROS 2 순찰 프로젝트
+# LIMO PRO 자율 순찰 로봇 — 위험 요소 탐지 순찰 시스템
+
+> [!NOTE]
+> **개인 포트폴리오용 복사본** · 원본: `unitydt-ros2-class2-2026/unity_main_project_02` (교육과정 팀 조직 레포, 비공개)
+> 브랜치·커밋 기록을 그대로 옮겨 왔습니다.
+>
+> - **팀**: 4인 · 2026.09 (2026.09.17 실차 순찰 주행 테스트)
+> - **내 담당 (권오민)**: YOLO 객체 인식 — [`src/limo_yolo_detector`](src/limo_yolo_detector)
+>   - YOLOv8n·YOLO11n 같은 조건 학습·비교, TensorRT(FP16) 엔진으로 Jetson 배포
+>   - 같은 객체가 연속 3프레임 확인될 때만 발행하는 순간 오탐 억제 필터 (`confirmation_frames`)
 
 최신 반영: 2026-09-17. 대상은 `unity_main_project_02-main_1`이다.
 이 문서는 현재 소스와 이번 오프라인 검증 결과를 기준으로 작성했다.
